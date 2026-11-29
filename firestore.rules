@@ -29,7 +29,7 @@ service cloud.firestore {
     function configOk(c) {
       return c is map
         && c.keys().hasOnly(['kg', 'watts', 'kwh', 'desg', 'falha', 'arred', 'lucro',
-                             'pix', 'validade', 'prazoPadrao', 'pinHash',
+                             'pix', 'pixNome', 'pixCidade', 'validade', 'prazoPadrao', 'pinHash',
                              'mlComissao', 'mlCustoUnid', 'mlLimite', 'mlFrete', 'mlMetade'])
         && opc(c, 'kg', numero(c.get('kg', 0)))
         && opc(c, 'watts', numero(c.get('watts', 0)))
@@ -41,6 +41,8 @@ service cloud.firestore {
         && opc(c, 'validade', numero(c.get('validade', 0)))
         && opc(c, 'prazoPadrao', numero(c.get('prazoPadrao', 0)))
         && opc(c, 'pix', texto(c.get('pix', ''), 100))
+        && opc(c, 'pixNome', texto(c.get('pixNome', ''), 25))
+        && opc(c, 'pixCidade', texto(c.get('pixCidade', ''), 15))
         && opc(c, 'pinHash', texto(c.get('pinHash', ''), 64))
         && opc(c, 'mlComissao', numero(c.get('mlComissao', 0)))
         && opc(c, 'mlCustoUnid', numero(c.get('mlCustoUnid', 0)))

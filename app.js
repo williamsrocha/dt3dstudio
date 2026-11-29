@@ -1,7 +1,8 @@
 import { abrirStore, cloudEnabled, local, uid, novoCodigo, normalizarCodigo, codigoExiste, criarFamilia } from './store.js';
+import { pixCopiaECola, faltaParaPix } from './pix.js';
 
 const INSTAGRAM = '@dt3dstudio';
-const DEFAULTS = { kg: 100, watts: 120, kwh: 0.95, desg: 0.30, falha: 10, arred: 0.5, lucro: 100, pix: '', validade: 7, prazoPadrao: 3,
+const DEFAULTS = { kg: 100, watts: 120, kwh: 0.95, desg: 0.30, falha: 10, arred: 0.5, lucro: 100, pix: '', pixNome: '', pixCidade: '', validade: 7, prazoPadrao: 3,
   // Mercado Livre (anúncio Clássico) — valores aproximados; conferir no Simulador de Custos do Mercado Livre
   mlComissao: 12, mlCustoUnid: 6.75, mlLimite: 79, mlFrete: 0, mlMetade: 'sim' };
 const ML_METADE_ATE = 12.5;   // abaixo desse preço o Mercado Livre cobra metade do valor como custo por unidade
@@ -320,7 +321,9 @@ function msgOrcamento(p) {
     `Prazo de entrega: ${p.prazo} ${p.prazo === 1 ? 'dia' : 'dias'} após o sinal`,
     `Orçamento válido até ${dataBR(p.criada + cfg('validade') * DIA)}`, '',
     `*Para confirmar o pedido:* envie o sinal de 50% (${brl(sinal)}) pelo Pix e mande o comprovante aqui. O restante (${brl(resto)}) é pago na entrega.`,
-    pix ? `Chave Pix: ${pix}` : 'Chave Pix: enviamos em seguida', '',
+    ...(pixPronto()
+      ? ['Vou mandar o código *Pix Copia e Cola* na próxima mensagem: é só copiar e colar no app do seu banco (Pix → Pix Copia e Cola), o valor já vem certinho.', `Se preferir, a chave Pix: ${pix}`]
+      : [pix ? `Chave Pix: ${pix}` : 'Chave Pix: enviamos em seguida']), '',
     `Siga a gente no Instagram: ${INSTAGRAM}`,
   ].join('\n');
 }
@@ -359,11 +362,13 @@ function renderPedidos() {
         : `<span>Pago: <b>${brl(total)}</b></span><span>Entregue em <b>${dataBR(p.entregueEm)}</b></span>`;
     const bts = {
       aguardando: `<button class="wa" data-a="msgOrc" data-id="${id}">${ico('aviao')}Mandar preço no WhatsApp</button>
+        <button class="wa" data-a="pixSinal" data-id="${id}">${ico('copiar')}Mandar Pix Copia e Cola (${brl(sinalPedido(p))})</button>
         <button class="go" data-a="sinal" data-id="${id}">${ico('metade')}Cliente pagou a metade</button>
         <button class="go" data-a="tudo" data-id="${id}">${ico('moeda')}Cliente pagou tudo</button>
         <button data-a="editar" data-id="${id}">${ico('lapis')}Editar</button>`,
       producao: `<button class="wa" data-a="msgConf" data-id="${id}">${ico('aviao')}Avisar que vamos fazer</button>
-        ${pagouTudo(p) ? '' : `<button class="go" data-a="resto" data-id="${id}">${ico('moeda')}Cliente pagou o resto</button>`}
+        ${pagouTudo(p) ? '' : `<button class="wa" data-a="pixResto" data-id="${id}">${ico('copiar')}Mandar Pix do resto (${brl(faltaPedido(p))})</button>
+        <button class="go" data-a="resto" data-id="${id}">${ico('moeda')}Cliente pagou o resto</button>`}
         <button class="go" data-a="entregue" data-id="${id}">${ico('caixa')}${pagouTudo(p) ? 'Entreguei' : 'Entreguei e recebi o resto'}</button>
         <button data-a="voltar" data-id="${id}">${p.restoAntes ? 'Desfazer pagamento do resto' : 'Ainda não pagou'}</button>`,
       entregue: `<button data-a="reabrir" data-id="${id}">Desfazer entrega</button>`,
@@ -384,6 +389,16 @@ function renderPedidos() {
 async function enviarOrcamento(p) {
   if (!cfg('pix') && !await perguntar('A chave Pix ainda não foi cadastrada em Ajustes (peça ao papai). Mandar mesmo assim?', 'Mandar', 'Voltar')) return;
   abrirWhatsApp(msgOrcamento(p), p.fone);
+  if (pixPronto()) toast('Agora toque em “Mandar Pix Copia e Cola”.');
+}
+
+// Pix Copia e Cola: uma mensagem só com o código, para o cliente copiar inteira e colar no banco.
+const dadosPix = () => ({ chave: cfg('pix'), nome: cfg('pixNome'), cidade: cfg('pixCidade') });
+const pixPronto = () => faltaParaPix(dadosPix()).length === 0;
+async function enviarPix(p, valor) {
+  const falta = faltaParaPix(dadosPix());
+  if (falta.length) { await perguntar(`Para gerar o Pix Copia e Cola, falta preencher nos Ajustes: ${falta.join(', ')}. Peça ajuda ao papai.`, 'Entendi', 'Fechar'); return; }
+  abrirWhatsApp(pixCopiaECola({ ...dadosPix(), valor, txid: 'DT' + p.id }), p.fone);
 }
 
 /* formulário de pedido */
@@ -732,6 +747,8 @@ function ligarEventos() {
     const p = st.pedidos.find(x => x.id === b.dataset.id); if (!p) return;
     const a = b.dataset.a;
     if (a === 'msgOrc') enviarOrcamento(p);
+    if (a === 'pixSinal') enviarPix(p, sinalPedido(p));
+    if (a === 'pixResto') enviarPix(p, faltaPedido(p));
     if (a === 'msgConf') abrirWhatsApp(msgConfirmacao(p), p.fone);
     if (a === 'copiarMsg') copiar(p.status === 'producao' ? msgConfirmacao(p) : msgOrcamento(p), 'Mensagem copiada!');
     if (a === 'sinal' && await perguntar(`${p.cliente} pagou a metade (${brl(sinalPedido(p))})? Confira se o dinheiro caiu no Pix.`, 'Pagou', 'Ainda não')) {

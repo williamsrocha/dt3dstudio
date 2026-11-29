@@ -47,6 +47,7 @@ App de cálculo de preços, catálogo e pedidos da **DT 3D STUDIO**, uma pequena
 - Fluxo: **Esperando pagar a metade → Imprimindo → Entregue**.
 - Pagamento: **Cliente pagou a metade** ou **Cliente pagou tudo**; com a metade paga, **Cliente pagou o resto** antes da entrega. Pedido pago mostra a etiqueta **Pago**, "Falta: R$ 0,00" e só o botão **Entreguei**; a confirmação diz "Nada a pagar na entrega!". "Ainda não pagou" desfaz um passo (o resto ou o primeiro pagamento).
 - Mensagens prontas pelo WhatsApp: **orçamento** (com Pix e sinal de 50%) e **confirmação** (com data de entrega).
+- **Pix Copia e Cola**: botões "Mandar Pix Copia e Cola (metade)" e "Mandar Pix do resto" mandam uma mensagem **só com o código**. O cliente copia a mensagem inteira, cola no banco (Pix → Pix Copia e Cola) e o valor já vem preenchido. Precisa de chave, nome do recebedor e cidade nos Ajustes.
 - Totais: para imprimir, já recebido, a receber na entrega, lucro dos entregues.
 
 ### Ajustes
@@ -73,6 +74,7 @@ App de cálculo de preços, catálogo e pedidos da **DT 3D STUDIO**, uma pequena
 | `styles.css` | Visual; todas as cores vêm de variáveis em `:root` |
 | `app.js` | Cálculo, catálogo, fotos, pedidos, mensagens, PIN e navegação |
 | `store.js` | Dados: modo local (`localStorage`) ou nuvem (Firestore) |
+| `pix.js` | Gera o **Pix Copia e Cola** (BR Code estático do Banco Central, com CRC16); módulo puro, sem tela |
 | `firebase-config.js` | Configuração pública do Firebase (não é senha) |
 | `firestore.rules` | Regras de segurança do banco: código da família + conferência de cada campo gravado (tipo e tamanho). **Campo novo no app precisa entrar aqui também** |
 | `.gitignore` | Impede que segredos (`.env`), cache do Python e arquivos do sistema vão para o GitHub |
@@ -94,6 +96,7 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 |---|---|
 | `tests/regressao.py` | O app inteiro: calculadora, lápis, olho do custo, vendas e quem vendeu, pedidos (metade, tudo, resto), telefone, foto, Marketplace e PIN |
 | `tests/seguranca.py` | Dados maliciosos vindos da nuvem não podem rodar código no app |
+| `tests/pix.test.mjs` | Gerador do Pix Copia e Cola: CRC conferido com o exemplo do manual do Banco Central, campos, acentos e valores (`node --test tests/pix.test.mjs`) |
 | `tests/regras/` | Regras do Firestore no emulador: o uso normal do app passa e gravações estranhas são recusadas (`npm install` e `npm test` dentro da pasta; precisa de Node e Java) |
 
 ## Decisões
@@ -133,6 +136,8 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 | 26/11/2026 | `.gitignore` criado (`.env`, cache do Python, arquivos do sistema); cache do Python que estava no repositório foi removido |
 | 26/11/2026 | Regras do Firestore reforçadas: só os campos que o app usa, com tipo e tamanho limitados (nome e cliente até 100 letras, foto só JPEG do app, vendedor só Davi ou Theo); teste no emulador em `tests/regras/` (10 cenários) |
 | 27/11/2026 | Aba **Marketplace** (Mercado Livre, anúncio Clássico): preço do anúncio sem prejuízo, conta detalhada, kits e tarifas editáveis nos Ajustes; campos novos incluídos nas regras do Firestore; testes: app 52 verificações, regras 11 cenários |
+| 27/11/2026 | Regras novas do Firestore **publicadas** no console do Firebase |
+| 29/11/2026 | **Pix Copia e Cola** nos pedidos (metade e resto), com o valor já preenchido, porque copiar a chave do meio do texto era difícil para o cliente; nome do recebedor e cidade nos Ajustes; etiqueta do pedido não cobre mais o nome do cliente; testes: app 58, Pix 7, regras 11 |
 
 ## Pendências e ideias
 
@@ -146,5 +151,8 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 - [ ] Avaliar a integração pela API do Mercado Livre (importar vendas, publicar anúncios, estoque). Precisa de um pequeno servidor para guardar a chave secreta (não pode ficar no app, que é público).
 - [ ] Refazer o vídeo quando entrarem funções novas.
 - [x] ~~Reforçar as regras do Firestore validando os campos gravados~~: feito em 26/11/2026.
-- [ ] **Publicar** o novo `firestore.rules` no console do Firebase (Firestore → Regras → Publicar). Até lá, vale a versão antiga.
+- [x] ~~Publicar o novo `firestore.rules` no console do Firebase~~: publicado em 27/11/2026.
+- [ ] **Publicar de novo** o `firestore.rules` (versão de 29/11, com nome do recebedor e cidade do Pix). Sem isso, esses dois campos não são salvos na nuvem.
+- [ ] Preencher **nome do recebedor** e **cidade** da conta Pix nos Ajustes.
+- [ ] Testar um Pix Copia e Cola de verdade com valor pequeno (ex.: um pedido de teste de R$ 1,00), pagando do celular do papai, antes de usar com clientes.
 - [ ] Restringir a chave do Firebase (`apiKey`) no Google Cloud para funcionar só em `williamsrocha.github.io`.

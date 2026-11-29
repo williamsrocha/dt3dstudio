@@ -59,6 +59,7 @@ test('família: criar, ler, salvar configurações e PIN', async () => {
   await assertSucceeds(getDoc(fam()));                                                  // codigoExiste
   await assertSucceeds(setDoc(fam(), { config: { ...CONFIG, lucro: 200, pix: '1234abcd-chave-aleatoria' }, atualizado: agora() }, { merge: true }));
   await assertSucceeds(setDoc(fam(), { config: { ...CONFIG, pinHash: 'a'.repeat(64) }, atualizado: agora() }, { merge: true }));
+  await assertSucceeds(setDoc(fam(), { config: { ...CONFIG, pixNome: 'NOME DO TITULAR', pixCidade: 'CAMPINAS' }, atualizado: agora() }, { merge: true }));
 });
 
 test('família: tarifas do Mercado Livre (aba Marketplace) são salvas', async () => {
@@ -133,6 +134,8 @@ test('família: campos a mais, tipos errados e textos grandes são recusados', a
   await assertFails(setDoc(fam(), { config: CONFIG, criada: 'ontem' }));
   await assertFails(setDoc(fam(), { config: { ...CONFIG, mlComissao: '12%' } }));
   await assertFails(setDoc(fam(), { config: { ...CONFIG, mlMetade: 'talvez' } }));
+  await assertFails(setDoc(fam(), { config: { ...CONFIG, pixNome: 'x'.repeat(26) } }));
+  await assertFails(setDoc(fam(), { config: { ...CONFIG, pixCidade: 'x'.repeat(16) } }));
 });
 
 test('peça: campos a mais, id trocado, tipos errados, nome gigante e foto falsa são recusados', async () => {

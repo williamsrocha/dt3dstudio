@@ -155,6 +155,38 @@ async def m():
         # --- PIN
         await pg.click('#tabs a[data-v="ajustes"]'); await pg.fill('#pin','1234'); await pg.fill('#pin2','1234'); await pg.click('#pinOk'); await pg.wait_for_timeout(300)
         check('PIN abre ajustes', await pg.is_visible('#ajustesConteudo'))
+        # --- Pix Copia e Cola: sem nome e cidade o app avisa; com tudo preenchido, manda o código com o valor certo
+        def crc16(t):
+            c = 0xFFFF
+            for ch in t:
+                c ^= ord(ch) << 8
+                for _ in range(8): c = ((c << 1) ^ 0x1021) & 0xFFFF if c & 0x8000 else (c << 1) & 0xFFFF
+            return f'{c:04X}'
+        def campos(t):
+            r, i = {}, 0
+            while i < len(t): n = int(t[i+2:i+4]); r[t[i:i+2]] = t[i+4:i+4+n]; i += 4 + n
+            return r
+        await pg.fill('#pix', 'f2ed92c9-112e-4def-abcc-8dfe3862dd40'); await pg.wait_for_timeout(700)
+        await pg.click('#tabs a[data-v="pedidos"]'); await pg.wait_for_timeout(200)
+        await pg.click('#listaPedidos > li:has-text("Maria") button[data-a="pixSinal"]'); await pg.wait_for_timeout(150)
+        check('pix sem nome e cidade avisa o que falta', 'o nome do recebedor, a cidade' in await pg.text_content('#dlgTexto')); await pg.click('#dlgNao')
+        await pg.click('#tabs a[data-v="ajustes"]'); await pg.fill('#pin','1234'); await pg.click('#pinOk'); await pg.wait_for_timeout(200)
+        await pg.fill('#pixNome', 'José da Silva'); await pg.fill('#pixCidade', 'São Paulo'); await pg.wait_for_timeout(700)
+        await pg.click('#tabs a[data-v="pedidos"]'); await pg.wait_for_timeout(200)
+        n0 = len(await pg.evaluate('window.__o'))
+        await pg.click('#listaPedidos > li:has-text("Maria") button[data-a="pixSinal"]'); await pg.wait_for_timeout(150)
+        o = await pg.evaluate('window.__o'); codigo = urllib.parse.unquote(o[-1].split('text=')[1])
+        c = campos(codigo)
+        check('pix abre o WhatsApp do cliente só com o código', len(o) == n0 + 1 and o[-1].startswith('https://wa.me/5519998765432?') and codigo.startswith('000201'), codigo[:40])
+        check('pix: chave, nome e cidade sem acento', campos(c['26'])['01'] == 'f2ed92c9-112e-4def-abcc-8dfe3862dd40' and c['59'] == 'JOSE DA SILVA' and c['60'] == 'SAO PAULO', c)
+        check('pix: valor da metade e CRC válido', c['54'] == '1.75' and codigo[-4:] == crc16(codigo[:-4]), (c.get('54'), codigo[-8:]))
+        await pg.click('#listaPedidos > li:has-text("Ana") button[data-a="pixResto"]'); await pg.wait_for_timeout(150)
+        cr = campos(urllib.parse.unquote((await pg.evaluate('window.__o'))[-1].split('text=')[1]))
+        check('pix do resto com o valor que falta', cr['54'] == '1.75', cr.get('54'))
+        await pg.click('#listaPedidos > li:has-text("Maria") button[data-a="msgOrc"]'); await pg.wait_for_timeout(150)
+        msg = urllib.parse.unquote((await pg.evaluate('window.__o'))[-1].split('text=')[1])
+        check('orçamento avisa que o Pix Copia e Cola vem na próxima mensagem', 'Pix Copia e Cola' in msg and 'Se preferir, a chave Pix:' in msg, msg[-300:])
+        await pg.click('#tabs a[data-v="ajustes"]'); await pg.wait_for_timeout(100)
         await pg.reload(); await pg.wait_for_timeout(600)
         check('dados persistem (3 pedidos)', await pg.eval_on_selector_all('#listaPedidos > li','l=>l.length')==3)
         check('sem rolagem lateral', await pg.evaluate('document.documentElement.scrollWidth')==390)

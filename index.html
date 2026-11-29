@@ -213,6 +213,11 @@
       <label for="pix">Chave Pix <span class="hint">use uma chave aleatória, nunca o CPF</span></label>
       <input id="pix" data-cfg type="text" autocomplete="off" placeholder="Cole aqui a chave aleatória">
       <div class="row">
+        <div><label for="pixNome">Nome do recebedor <span class="hint">como aparece na conta Pix</span></label><input id="pixNome" data-cfg type="text" maxlength="25" autocomplete="off" placeholder="Ex.: NOME DO TITULAR"></div>
+        <div><label for="pixCidade">Cidade <span class="hint">da conta Pix</span></label><input id="pixCidade" data-cfg type="text" maxlength="15" autocomplete="off" placeholder="Ex.: CAMPINAS"></div>
+      </div>
+      <p class="note">Chave, nome e cidade vão dentro do código <strong>Pix Copia e Cola</strong> que o app manda para o cliente: ele cola no banco e o valor já vem preenchido.</p>
+      <div class="row">
         <div><label for="validade">Orçamento vale por</label><div class="unit"><input id="validade" data-cfg type="number" inputmode="numeric" min="1" step="1" value="7"><span>dias</span></div></div>
         <div><label for="prazoPadrao">Prazo padrão</label><div class="unit"><input id="prazoPadrao" data-cfg type="number" inputmode="numeric" min="0" step="1" value="3"><span>dias</span></div></div>
       </div>
