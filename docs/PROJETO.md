@@ -138,6 +138,7 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 | 27/11/2026 | Aba **Marketplace** (Mercado Livre, anúncio Clássico): preço do anúncio sem prejuízo, conta detalhada, kits e tarifas editáveis nos Ajustes; campos novos incluídos nas regras do Firestore; testes: app 52 verificações, regras 11 cenários |
 | 27/11/2026 | Regras novas do Firestore **publicadas** no console do Firebase |
 | 29/11/2026 | **Pix Copia e Cola** nos pedidos (metade e resto), com o valor já preenchido, porque copiar a chave do meio do texto era difícil para o cliente; nome do recebedor e cidade nos Ajustes; etiqueta do pedido não cobre mais o nome do cliente; testes: app 58, Pix 7, regras 11 |
+| 30/11/2026 | Regras do Firestore (versão com Marketplace e Pix Copia e Cola) **publicadas** no console; testadas no emulador (11 cenários) e no app (venda e desfazer) |
 
 ## Pendências e ideias
 
@@ -152,7 +153,7 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 - [ ] Refazer o vídeo quando entrarem funções novas.
 - [x] ~~Reforçar as regras do Firestore validando os campos gravados~~: feito em 26/11/2026.
 - [x] ~~Publicar o novo `firestore.rules` no console do Firebase~~: publicado em 27/11/2026.
-- [ ] **Publicar de novo** o `firestore.rules` (versão de 29/11, com nome do recebedor e cidade do Pix). Sem isso, esses dois campos não são salvos na nuvem.
+- [x] ~~Publicar de novo o `firestore.rules` (versão de 29/11, com nome do recebedor e cidade do Pix)~~: publicado em 30/11/2026.
 - [ ] Preencher **nome do recebedor** e **cidade** da conta Pix nos Ajustes.
 - [ ] Testar um Pix Copia e Cola de verdade com valor pequeno (ex.: um pedido de teste de R$ 1,00), pagando do celular do papai, antes de usar com clientes.
 - [ ] Restringir a chave do Firebase (`apiKey`) no Google Cloud para funcionar só em `williamsrocha.github.io`.
