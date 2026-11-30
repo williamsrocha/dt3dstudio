@@ -106,6 +106,7 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 - Textos **simples para as crianças** no app; mensagens ao cliente com termos formais (orçamento, sinal de 50%).
 - **Chave Pix aleatória**, nunca CPF: o código é público e as mensagens podem ser encaminhadas.
 - **Sem arquivo `.env`**: o app é um site estático sem build, então nada leria esse arquivo, e tudo o que vai para o navegador fica visível de qualquer jeito. A proteção real é feita pelas regras do Firestore e pela restrição da chave do Firebase ao domínio do site.
+- **Chave do Firebase restrita ao site** (Google Cloud → APIs e serviços → Credenciais → *Browser key (auto created by Firebase)* → Restrições do aplicativo: Sites → `https://williamsrocha.github.io/*`). **Se o endereço do app mudar** (ex.: domínio próprio), incluir o novo endereço lá, senão a sincronização para. Para desfazer: Restrições do aplicativo → Nenhuma.
 - O app usa só a marca DT; nenhum personagem ou logo de terceiros.
 - Fotos guardadas na própria peça, **sem Firebase Storage** (que exige plano pago).
 - **Cada pedido é uma negociação**: o preço combinado vale só para aquele cliente; o catálogo é a tabela.
@@ -139,6 +140,7 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 | 27/11/2026 | Regras novas do Firestore **publicadas** no console do Firebase |
 | 29/11/2026 | **Pix Copia e Cola** nos pedidos (metade e resto), com o valor já preenchido, porque copiar a chave do meio do texto era difícil para o cliente; nome do recebedor e cidade nos Ajustes; etiqueta do pedido não cobre mais o nome do cliente; testes: app 58, Pix 7, regras 11 |
 | 30/11/2026 | Regras do Firestore (versão com Marketplace e Pix Copia e Cola) **publicadas** no console; testadas no emulador (11 cenários) e no app (venda e desfazer) |
+| 30/11/2026 | Chave do Firebase (`apiKey`) restrita no Google Cloud: só funciona em `https://williamsrocha.github.io/*`; testado no app (venda e desfazer) |
 
 ## Pendências e ideias
 
@@ -156,4 +158,4 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 - [x] ~~Publicar de novo o `firestore.rules` (versão de 29/11, com nome do recebedor e cidade do Pix)~~: publicado em 30/11/2026.
 - [ ] Preencher **nome do recebedor** e **cidade** da conta Pix nos Ajustes.
 - [ ] Testar um Pix Copia e Cola de verdade com valor pequeno (ex.: um pedido de teste de R$ 1,00), pagando do celular do papai, antes de usar com clientes.
-- [ ] Restringir a chave do Firebase (`apiKey`) no Google Cloud para funcionar só em `williamsrocha.github.io`.
+- [x] ~~Restringir a chave do Firebase (`apiKey`) no Google Cloud~~: feito em 30/11/2026.
