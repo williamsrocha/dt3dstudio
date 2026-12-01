@@ -1,5 +1,6 @@
 import { abrirStore, cloudEnabled, local, uid, novoCodigo, normalizarCodigo, codigoExiste, criarFamilia } from './store.js';
 import { pixCopiaECola, faltaParaPix } from './pix.js';
+import { lerArquivoBambu, somarMesas, nomeDoArquivo } from './bambu.js';
 
 const INSTAGRAM = '@dt3dstudio';
 const DEFAULTS = { kg: 100, watts: 120, kwh: 0.95, desg: 0.30, falha: 10, arred: 0.5, lucro: 100, pix: '', pixNome: '', pixCidade: '', validade: 7, prazoPadrao: 3,
@@ -150,7 +151,33 @@ function limparCalculadora() {
   $('nome').value = ''; $('peso').value = ''; $('qtd').value = 1;
   $('horas').value = ''; $('minutos').value = ''; $('extras').value = '0,00';
   precoManual = null; fecharEdicaoPreco();
+  avisoBambu('');
   mostrarCalculo();
+}
+
+// Botão "Pegar do Bambu Studio": lê um ou vários arquivos fatiados (uma mesa por arquivo
+// ou todas num só), soma as mesas e preenche peso, quantidade e tempo da impressão inteira.
+function avisoBambu(texto, erro = false) {
+  const e = $('bambuMsg'); e.textContent = texto; e.hidden = !texto; e.classList.toggle('erro', erro);
+}
+async function pegarDoBambu(arquivos) {
+  if (!arquivos.length) return;
+  const mesas = [];
+  try {
+    for (const f of arquivos) mesas.push(...await lerArquivoBambu(await f.arrayBuffer()));
+  } catch (e) {
+    avisoBambu(e.message === 'sem-fatiar'
+      ? 'Esse arquivo não foi fatiado. No Bambu Studio, fatie e use “Exportar arquivo fatiado”.'
+      : 'Não consegui ler esse arquivo. Escolha o arquivo .gcode.3mf do Bambu Studio.', true);
+    return;
+  }
+  const t = somarMesas(mesas);
+  if (!$('nome').value.trim()) $('nome').value = nomeDoArquivo(arquivos[0].name);
+  $('peso').value = t.gramas; $('qtd').value = t.pecas;
+  $('horas').value = t.horas; $('minutos').value = t.minutos;
+  mostrarCalculo();
+  const mesasTxt = t.mesas === 1 ? '1 mesa' : `${t.mesas} mesas`;
+  avisoBambu(`Pronto! ${mesasTxt}, ${t.pecas} peça${t.pecas === 1 ? '' : 's'}. Confira a quantidade.`);
 }
 
 // Lápis da etiqueta: deixa escolher o preço antes de salvar a peça no catálogo.
@@ -618,6 +645,8 @@ function ligarEventos() {
     clearTimeout(tKit[p.id]); tKit[p.id] = setTimeout(() => store.savePeca({ ...p, mlKit: kit }), 600);
   });
   $('listaML').addEventListener('focusout', () => setTimeout(renderMercado, 700));
+  $('bambuBtn').addEventListener('click', () => $('bambuArq').click());
+  $('bambuArq').addEventListener('change', async e => { await pegarDoBambu([...e.target.files]); e.target.value = ''; });
   $('limpar').addEventListener('click', () => { limparCalculadora(); window.scrollTo(0, 0); toast('Campos limpos'); });
   $('home').addEventListener('click', e => {
     if (location.hash === '#calcular' || !location.hash) { e.preventDefault(); rota(); }

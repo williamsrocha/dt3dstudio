@@ -1,4 +1,4 @@
-"""Teste completo do app: calculadora, lápis, vendas, pedidos, telefone, foto e PIN.
+"""Teste completo do app: calculadora, arquivo do Bambu Studio, lápis, vendas, pedidos, telefone, foto e PIN.
 
 Como rodar (na pasta do repositório):
   1. pip install playwright pillow && playwright install chromium
@@ -7,7 +7,7 @@ Como rodar (na pasta do repositório):
      (com firebase-config.js = null, para não mexer nos dados da nuvem)
   3. python3 tests/regressao.py
 """
-import os, tempfile
+import os, tempfile, zipfile
 URL = os.environ.get('APP_URL', 'http://localhost:8766/')
 import asyncio, urllib.parse
 from playwright.async_api import async_playwright
@@ -30,6 +30,21 @@ async def m():
             await pg.keyboard.type(v); await pg.wait_for_timeout(80)
         # --- calculadora
         check('abre limpo', await pg.text_content('#price')==R(0))
+        # --- botão Pegar do Bambu Studio (arquivos fatiados montados aqui; 2 mesas em 2 arquivos)
+        def fatiado(nome, mesas):
+            caminho=os.path.join(tempfile.gettempdir(), nome)
+            pl=''.join(f'<plate><metadata key="prediction" value="{s}"/><metadata key="weight" value="{g}"/>'+''.join(f'<object identify_id="{i}" name="p" skipped="false" />' for i in range(o))+'</plate>' for s,g,o in mesas)
+            with zipfile.ZipFile(caminho,'w',zipfile.ZIP_DEFLATED) as z: z.writestr('Metadata/slice_info.config', f'<?xml version="1.0"?><config><header/>{pl}</config>')
+            return caminho
+        await pg.set_input_files('#bambuArq',[fatiado('Teste_Bambu_plate_1.gcode.3mf',[(23108,75.77,15)]),fatiado('Teste_Bambu_plate_2.gcode.3mf',[(9072,29.51,5)])]); await pg.wait_for_timeout(300)
+        vals=[await pg.input_value(f'#{i}') for i in ('nome','peso','qtd','horas','minutos')]
+        check('Bambu preenche os campos', vals==['Teste Bambu','105.28','20','8','56'], vals)
+        check('Bambu mostra aviso', 'Pronto! 2 mesas, 20 peças' in await pg.text_content('#bambuMsg') and await pg.is_visible('#bambuMsg'), await pg.text_content('#bambuMsg'))
+        with zipfile.ZipFile(os.path.join(tempfile.gettempdir(),'Projeto.3mf'),'w') as z: z.writestr('Metadata/slice_info.config','<config><header/></config>')
+        await pg.set_input_files('#bambuArq',os.path.join(tempfile.gettempdir(),'Projeto.3mf')); await pg.wait_for_timeout(300)
+        check('Bambu avisa projeto sem fatiar', 'não foi fatiado' in await pg.text_content('#bambuMsg') and await pg.input_value('#qtd')=='20', await pg.text_content('#bambuMsg'))
+        await pg.click('#limpar'); await pg.wait_for_timeout(100)
+        check('Limpar some o aviso do Bambu', await pg.is_hidden('#bambuMsg') and await pg.input_value('#peso')=='')
         await pg.fill('#nome','Chaveiro'); await pg.fill('#peso','76'); await pg.fill('#qtd','15'); await pg.fill('#horas','6'); await pg.fill('#minutos','25')
         await pg.click('#extras'); await pg.keyboard.type('30'); await pg.click('#presets button[data-v="200"]')
         check('preço 3,50', await pg.text_content('#price')==R(3.5))

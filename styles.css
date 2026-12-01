@@ -195,3 +195,6 @@ dialog p{margin:0;font-size:17px}
 @media (max-width:379px){.olho span{display:none}.olho{padding:0 12px}}  /* tela estreita: só o ícone do olho */
 @media (min-width:900px){.tabs{left:50%;right:auto;transform:translateX(-50%);width:660px;bottom:14px;border:2px solid var(--line);border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,.18)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.bambu{width:100%;margin:2px 0 4px}
+.bambu-msg{margin:4px 0 0;font-size:15px;font-weight:600;color:var(--ok)}
+.bambu-msg.erro{color:var(--perigo)}

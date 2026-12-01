@@ -7,7 +7,7 @@ Instagram: [@dt3dstudio](https://instagram.com/dt3dstudio)
 
 ## O que o app faz
 
-- **Calcular**: preço sugerido por peça a partir do peso do filamento, tempo de impressão, extras e lucro desejado.
+- **Calcular**: preço sugerido por peça a partir do peso do filamento, tempo de impressão, extras e lucro desejado. O botão **Pegar do Bambu Studio** preenche peso, quantidade e tempo a partir do arquivo fatiado (`.gcode.3mf`).
 - **Catálogo**: peças salvas, contador de vendas na escola e catálogo pronto para colar no WhatsApp.
 - **Pedidos**: orçamentos com várias peças, sinal de 50% via Pix e dois botões de WhatsApp:
   1. **Mandar preço no WhatsApp** (orçamento com chave Pix e regra do sinal);

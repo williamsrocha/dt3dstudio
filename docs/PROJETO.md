@@ -26,6 +26,7 @@ App de cálculo de preços, catálogo e pedidos da **DT 3D STUDIO**, uma pequena
   - **lucro em cima do custo** (botões Metade a mais / O dobro / O triplo, ou porcentagem livre);
   - **arredondamento** para cima (ex.: de R$ 0,50 em R$ 0,50).
 - **Lápis na etiqueta**: deixa escolher o preço da peça antes de salvar no catálogo (mostra o sugerido pelo app, recalcula o lucro e avisa se ficar abaixo do custo). Escolher um botão de lucro, tocar em "Usar o sugerido" ou em **Limpar** volta ao preço calculado.
+- **Pegar do Bambu Studio**: escolhe um ou vários arquivos fatiados (`.gcode.3mf`, uma mesa por arquivo ou todas num só) e o app preenche nome, peso, quantidade e tempo, somando todas as mesas. Mostra uma linha só: "Pronto! 4 mesas, 50 peças. Confira a quantidade." (a quantidade conta os objetos da mesa; peça feita em partes separadas conta mais de uma vez). Projeto sem fatiar avisa para exportar o arquivo fatiado. O arquivo é lido no próprio aparelho, sem ir para servidor; funciona no notebook e no celular.
 - Sempre abre limpo; botão **Limpar** volta ao começo.
 - Atalho **Mandar o preço para um cliente**: salva a peça e abre o pedido.
 
@@ -74,6 +75,7 @@ App de cálculo de preços, catálogo e pedidos da **DT 3D STUDIO**, uma pequena
 | `styles.css` | Visual; todas as cores vêm de variáveis em `:root` |
 | `app.js` | Cálculo, catálogo, fotos, pedidos, mensagens, PIN e navegação |
 | `store.js` | Dados: modo local (`localStorage`) ou nuvem (Firestore) |
+| `bambu.js` | Lê o arquivo fatiado do Bambu Studio (`.gcode.3mf` é um ZIP; o tempo e o peso de cada mesa ficam em `Metadata/slice_info.config`); módulo puro, sem tela, sem biblioteca externa (usa `DecompressionStream` do navegador) |
 | `pix.js` | Gera o **Pix Copia e Cola** (BR Code estático do Banco Central, com CRC16); módulo puro, sem tela |
 | `firebase-config.js` | Configuração pública do Firebase (não é senha) |
 | `firestore.rules` | Regras de segurança do banco: código da família + conferência de cada campo gravado (tipo e tamanho). **Campo novo no app precisa entrar aqui também** |
@@ -94,8 +96,9 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 
 | Arquivo | O que testa |
 |---|---|
-| `tests/regressao.py` | O app inteiro: calculadora, lápis, olho do custo, vendas e quem vendeu, pedidos (metade, tudo, resto), telefone, foto, Marketplace e PIN |
+| `tests/regressao.py` | O app inteiro: calculadora, botão Pegar do Bambu Studio, lápis, olho do custo, vendas e quem vendeu, pedidos (metade, tudo, resto), telefone, foto, Marketplace e PIN |
 | `tests/seguranca.py` | Dados maliciosos vindos da nuvem não podem rodar código no app |
+| `tests/bambu.test.mjs` | Leitura dos arquivos do Bambu Studio: uma e várias mesas, soma (exemplo dos 50 chaveiros), objetos pulados, projeto sem fatiar, arquivo inválido e nome da peça. Os arquivos de teste são montados no próprio teste, sem arquivos de clientes no repositório (`node --test tests/bambu.test.mjs`) |
 | `tests/pix.test.mjs` | Gerador do Pix Copia e Cola: CRC conferido com o exemplo do manual do Banco Central, campos, acentos e valores (`node --test tests/pix.test.mjs`) |
 | `tests/regras/` | Regras do Firestore no emulador: o uso normal do app passa e gravações estranhas são recusadas (`npm install` e `npm test` dentro da pasta; precisa de Node e Java) |
 
@@ -109,6 +112,7 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 - **Chave do Firebase restrita ao site** (Google Cloud → APIs e serviços → Credenciais → *Browser key (auto created by Firebase)* → Restrições do aplicativo: Sites → `https://williamsrocha.github.io/*`). **Se o endereço do app mudar** (ex.: domínio próprio), incluir o novo endereço lá, senão a sincronização para. Para desfazer: Restrições do aplicativo → Nenhuma.
 - O app usa só a marca DT; nenhum personagem ou logo de terceiros.
 - Fotos guardadas na própria peça, **sem Firebase Storage** (que exige plano pago).
+- **Orçamento pelo Bambu Studio**: encher cada mesa com o máximo de peças até completar a encomenda e exportar o arquivo fatiado (pasta `Downloads/BAMBU LAB/ORÇAMENTOS` no notebook). Não orçar com 1 peça sozinha na mesa: aquecimento e purga do AMS se dividem entre as peças, então o custo por peça sairia maior que o real. O botão do app fica **enxuto** (uma linha de aviso, sem tabela de mesas nem cores) para não complicar para os meninos.
 - **Cada pedido é uma negociação**: o preço combinado vale só para aquele cliente; o catálogo é a tabela.
 
 ## Histórico
@@ -141,6 +145,7 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 | 29/11/2026 | **Pix Copia e Cola** nos pedidos (metade e resto), com o valor já preenchido, porque copiar a chave do meio do texto era difícil para o cliente; nome do recebedor e cidade nos Ajustes; etiqueta do pedido não cobre mais o nome do cliente; testes: app 58, Pix 7, regras 11 |
 | 30/11/2026 | Regras do Firestore (versão com Marketplace e Pix Copia e Cola) **publicadas** no console; testadas no emulador (11 cenários) e no app (venda e desfazer) |
 | 30/11/2026 | Chave do Firebase (`apiKey`) restrita no Google Cloud: só funciona em `https://williamsrocha.github.io/*`; testado no app (venda e desfazer) |
+| 01/12/2026 | Botão **Pegar do Bambu Studio** na calculadora: lê os arquivos fatiados (`.gcode.3mf`) e preenche nome, peso, quantidade e tempo somando as mesas; conferido com a encomenda real de 50 chaveiros (4 mesas, 256,82 g, 21 h 47 min); sem campo novo no Firestore; testes: app 62, Bambu 9, Pix 7 |
 
 ## Pendências e ideias
 
