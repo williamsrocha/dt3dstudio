@@ -1,6 +1,7 @@
 import { abrirStore, cloudEnabled, local, uid, novoCodigo, normalizarCodigo, codigoExiste, criarFamilia } from './store.js';
 import { pixCopiaECola, faltaParaPix } from './pix.js';
 import { lerArquivoBambu, somarMesas, nomeDoArquivo } from './bambu.js';
+import { lerMK, linkMK } from './mk.js';
 
 const INSTAGRAM = '@dt3dstudio';
 const DEFAULTS = { kg: 100, watts: 120, kwh: 0.95, desg: 0.30, falha: 10, arred: 0.5, lucro: 100, pix: '', pixNome: '', pixCidade: '', validade: 7, prazoPadrao: 3,
@@ -148,7 +149,7 @@ function calcular() {
 // Volta a calculadora para o começo (usada ao abrir o app e no botão Limpar).
 // Não mexe no catálogo, nos pedidos nem nos Ajustes.
 function limparCalculadora() {
-  $('nome').value = ''; $('peso').value = ''; $('qtd').value = 1;
+  $('nome').value = ''; $('mk').value = ''; $('peso').value = ''; $('qtd').value = 1;
   $('horas').value = ''; $('minutos').value = ''; $('extras').value = '0,00';
   precoManual = null; fecharEdicaoPreco();
   avisoBambu('');
@@ -282,19 +283,21 @@ function renderPecas() {
       <button class="foto" data-a="foto" data-id="${id}" style="--c:var(--brand)"
         aria-label="${foto ? 'Ver foto de' : 'Colocar foto em'} ${esc(i.nome)}">${foto ? `<img src="${foto}" alt="">` : ico('camera')}</button>
       <div><div class="nm">${esc(i.nome)}</div>
-      <div class="meta">${verCusto ? `custo ${brl(i.custo)} · ` : ''}vendidas: ${n(i.vendidas)}</div></div>
+      <div class="meta">${verCusto ? `custo ${brl(i.custo)} · ` : ''}vendidas: ${n(i.vendidas)}</div>
+      ${verCusto && linkMK(i) ? `<a class="mk" href="${linkMK(i)}" target="_blank" rel="noopener noreferrer">${ico('link')}MK ${esc(i.mk)}</a>` : ''}</div>
       <div class="pr">${brl(i.preco)}</div>
       <div class="acts">
         <button class="sold" data-a="vendi" data-id="${id}">${ico('moeda')}Vendi uma!</button>
         <button class="varias" data-a="varias" data-id="${id}">${ico('moedas')}Vendi várias</button>
         ${i.ultimaVenda ? `<button data-a="desfazer" data-id="${id}">Desfazer última venda (${n(i.ultimaVenda.qtd)} un)</button>` : ''}
         <button class="go" data-a="orcar" data-id="${id}">${ico('aviao')}Mandar o preço</button>
+        ${verCusto ? `<button data-a="mk" data-id="${id}">${ico('lapis')}${i.mk ? 'Trocar código MK' : 'Código MK'}</button>` : ''}
         <button data-a="apagar" data-id="${id}">${ico('lixeira')}Apagar</button>
       </div></li>`; }).join('')
     : '<li class="empty">Nenhuma peça no catálogo ainda. Calcule o preço e toque em “Salvar no catálogo”.</li>';
 }
 
-function esconderCusto() { verCusto = false; renderPecas(); }
+function esconderCusto() { verCusto = false; if ($('dlgMK').open) $('dlgMK').close(); renderPecas(); }
 
 /* ---------- fotos das peças ---------- */
 // A foto é reduzida para um quadrado pequeno (vitrine) e guardada junto com a peça,
@@ -317,6 +320,22 @@ function verFoto(p) {
   fotoPecaId = p.id;
   $('fotoGrande').src = fotoSegura(p.foto); $('fotoGrande').alt = 'Foto de ' + p.nome; $('fotoNome').textContent = p.nome;
   $('dlgFoto').showModal();
+}
+
+/* ---------- código do MakerWorld ---------- */
+// Só aparece com o olho aberto (como o custo): o cliente não vê de onde vem o modelo.
+let mkPecaId = null;
+function abrirMK(p) {
+  mkPecaId = p.id;
+  $('mkTitulo').textContent = 'Código MakerWorld · ' + p.nome;
+  $('mkCampo').value = linkMK(p); $('mkAviso').textContent = ''; $('mkAviso').className = 'aviso';
+  $('mkRemover').hidden = !p.mk;
+  $('dlgMK').showModal(); $('mkCampo').focus();
+}
+// Grava (ou tira) o código da peça; peça sem código fica sem os campos.
+function gravarMK(p, cod) {
+  const { mk, mkPerfil, ...resto } = p;
+  store.savePeca({ ...resto, ...cod });
 }
 
 /* ---------- pedidos ---------- */
@@ -660,15 +679,21 @@ function ligarEventos() {
   function salvarPecaAtual() {
     mostrarCalculo();
     if (!atual.nome) { toast('Dê um nome para a peça'); $('nome').focus(); return null; }
+    const cod = lerMK($('mk').value);
+    if (!cod) { toast('Não entendi o código do MakerWorld. Cole o link do modelo ou só o número.'); $('mk').focus(); return null; }
     const igual = st.pecas.find(p => p.nome === atual.nome && iguais(p.preco, atual.preco));
-    if (igual) return { peca: igual, nova: false };
-    const peca = { id: uid(), nome: atual.nome, preco: atual.preco, custo: atual.custo, vendidas: 0, criada: Date.now() };
+    if (igual) {
+      // peça repetida: se veio um código novo, guarda nela
+      if (cod.mk && (cod.mk !== igual.mk || cod.mkPerfil !== igual.mkPerfil)) { gravarMK(igual, cod); return { peca: igual, nova: false, mk: true }; }
+      return { peca: igual, nova: false };
+    }
+    const peca = { id: uid(), nome: atual.nome, preco: atual.preco, custo: atual.custo, vendidas: 0, criada: Date.now(), ...cod };
     store.savePeca(peca);
     return { peca, nova: true };
   }
   $('save').addEventListener('click', () => {
     const r = salvarPecaAtual(); if (!r) return;
-    toast(r.nova ? 'Salvo no catálogo!' : 'Essa peça já está no catálogo');
+    toast(r.nova ? 'Salvo no catálogo!' : r.mk ? 'Essa peça já estava no catálogo: código MK guardado nela' : 'Essa peça já está no catálogo');
   });
   $('orcar').addEventListener('click', () => {
     const r = salvarPecaAtual(); if (!r) return;
@@ -690,6 +715,7 @@ function ligarEventos() {
       }
     }
     if (a === 'orcar') { location.hash = 'pedidos'; abrirForm(null, p.id); }
+    if (a === 'mk') abrirMK(p);
     if (a === 'apagar' && await perguntar(`Apagar “${p.nome}” do catálogo?`, 'Apagar', 'Cancelar')) store.deletePeca(p.id);
   });
 
@@ -699,6 +725,19 @@ function ligarEventos() {
     try { store.savePeca({ ...p, foto: await reduzirFoto(arq) }); toast('Foto salva!'); }
     catch { toast('Não consegui abrir essa foto. Tente outra.'); }
   });
+  $('formMK').addEventListener('submit', e => {
+    e.preventDefault();
+    const p = st.pecas.find(x => x.id === mkPecaId); if (!p) { $('dlgMK').close(); return; }
+    const cod = lerMK($('mkCampo').value);
+    if (!cod) { $('mkAviso').textContent = 'Não entendi. Cole o link do modelo no MakerWorld ou só o número.'; $('mkAviso').className = 'aviso neg'; return; }
+    gravarMK(p, cod); $('dlgMK').close();
+    toast(cod.mk ? `Código MK ${cod.mk} guardado` : 'Código removido');
+  });
+  $('mkRemover').addEventListener('click', async () => {
+    const p = st.pecas.find(x => x.id === mkPecaId); $('dlgMK').close(); if (!p) return;
+    if (await perguntar(`Tirar o código MK de “${p.nome}”?`, 'Tirar', 'Cancelar')) { gravarMK(p, {}); toast('Código removido'); }
+  });
+  $('mkCancelar').addEventListener('click', () => $('dlgMK').close());
   $('fotoTrocar').addEventListener('click', () => { $('dlgFoto').close(); escolherFoto(fotoPecaId); });
   $('fotoFechar').addEventListener('click', () => $('dlgFoto').close());
   $('fotoRemover').addEventListener('click', async () => {

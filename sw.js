@@ -1,7 +1,7 @@
 // Service worker: rede primeiro (o app sempre abre na versão mais nova quando há internet)
 // e cópia guardada quando está sem internet.
-const CACHE = 'dt3d-v31';
-const ARQUIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'store.js', 'pix.js', 'bambu.js', 'firebase-config.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
+const CACHE = 'dt3d-v32';
+const ARQUIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'store.js', 'pix.js', 'bambu.js', 'mk.js', 'firebase-config.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));

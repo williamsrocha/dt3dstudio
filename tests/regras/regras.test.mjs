@@ -78,6 +78,8 @@ test('peça: salvar, foto, remover foto, vender, desfazer, zerar e apagar', asyn
   await assertSucceeds(setDoc(peca('p1'), { ...novaPeca('p1'), foto: FOTO }));
   await assertSucceeds(setDoc(peca('p1'), novaPeca('p1')));                             // sem foto
   await assertSucceeds(setDoc(peca('p1'), { ...novaPeca('p1'), mlKit: 10 }));           // kit no Marketplace
+  await assertSucceeds(setDoc(peca('p1'), { ...novaPeca('p1'), mk: '3165354', mkPerfil: '3577775' })); // código MakerWorld
+  await assertSucceeds(setDoc(peca('p1'), { ...novaPeca('p1'), mk: '3165354' }));       // só o modelo
   const v = { qtd: 3, preco: 3, custo: 1.2, em: agora(), vendedor: 'Theo' };
   await assertSucceeds(updateDoc(peca('p1'), { ...incVenda(v), ultimaVenda: v }));      // Vendi várias
   await assertSucceeds(updateDoc(peca('p1'), { ...incVenda(v, -1), ultimaVenda: null }));// desfazer
@@ -152,6 +154,10 @@ test('peça: campos a mais, id trocado, tipos errados, nome gigante e foto falsa
   await assertFails(setDoc(peca('p1'), { ...novaPeca('p1'), vendas: { Davi: { qtd: 1, x: '<img>' } } }));
   await assertFails(setDoc(peca('p1'), { ...novaPeca('p1'), ultimaVenda: { qtd: 1, vendedor: 'Hacker' } }));
   await assertFails(setDoc(peca('p1'), { ...novaPeca('p1'), mlKit: 'dez' }));
+  await assertFails(setDoc(peca('p1'), { ...novaPeca('p1'), mk: 3165354 }));          // número em vez de texto
+  await assertFails(setDoc(peca('p1'), { ...novaPeca('p1'), mk: 'https://makerworld.com/pt/models/1' }));
+  await assertFails(setDoc(peca('p1'), { ...novaPeca('p1'), mk: '1'.repeat(13) }));
+  await assertFails(setDoc(peca('p1'), { ...novaPeca('p1'), mkPerfil: '3577775' }));    // perfil sem modelo
   const { nome, ...semNome } = novaPeca('p1');
   await assertFails(setDoc(peca('p1'), semNome));
 });

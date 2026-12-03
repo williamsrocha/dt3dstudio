@@ -43,6 +43,7 @@
   <symbol id="i-caixa" viewBox="0 0 24 24"><path d="M3 5h18v4H3zM5 9v11h14V9"/><path d="M9 14.5l2 2 4-4"/></symbol>
   <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16 4.5l3.5 3.5-11 11z"/><path d="M14 6.5l3.5 3.5"/></symbol>
   <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3.5l2-3h5l2 3H20v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-olho" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-olho-fechado" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></symbol>
@@ -102,6 +103,9 @@
 
         <label for="nome">Nome da peça</label>
         <input id="nome" type="text" placeholder="Ex.: Chaveiro de dinossauro" autocomplete="off">
+
+        <label for="mk">Código MakerWorld <span class="hint">opcional · cole o link do modelo ou só o número</span></label>
+        <input id="mk" type="text" inputmode="url" placeholder="Ex.: https://makerworld.com/pt/models/3165354…" autocomplete="off" spellcheck="false">
 
         <div class="row">
           <div>
@@ -307,6 +311,19 @@
   </div>
 </dialog>
 <input id="fotoInput" type="file" accept="image/*" hidden>
+<dialog id="dlgMK">
+  <form id="formMK" novalidate>
+    <h3 id="mkTitulo">Código MakerWorld</h3>
+    <label for="mkCampo">Cole o link do modelo ou só o número</label>
+    <input id="mkCampo" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://makerworld.com/pt/models/…">
+    <p class="aviso" id="mkAviso" role="status"></p>
+    <div class="tools">
+      <button class="btn primary" type="submit">Salvar código</button>
+      <button class="btn ghost" id="mkRemover" type="button"><svg class="ic" aria-hidden="true"><use href="#i-lixeira"/></svg>Remover código</button>
+      <button class="btn ghost" id="mkCancelar" type="button">Cancelar</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="dlg">
   <p id="dlgTexto"></p>
   <div class="tools">

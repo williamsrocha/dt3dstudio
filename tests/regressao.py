@@ -1,4 +1,4 @@
-"""Teste completo do app: calculadora, arquivo do Bambu Studio, lápis, vendas, pedidos, telefone, foto e PIN.
+"""Teste completo do app: calculadora, arquivo do Bambu Studio, lápis, vendas, pedidos, telefone, foto, código MakerWorld e PIN.
 
 Como rodar (na pasta do repositório):
   1. pip install playwright pillow && playwright install chromium
@@ -153,6 +153,19 @@ async def m():
         async with pg.expect_file_chooser() as fc: await pg.click('#listaPecas .foto')
         await (await fc.value).set_files(FOTO); await pg.wait_for_timeout(1500)
         check('foto aparece', await pg.eval_on_selector_all('#listaPecas .foto img','i=>i.length')==1)
+        # --- código MakerWorld: só aparece com o olho aberto
+        peca = '#listaPecas > li:has-text("Chaveiro")'
+        check('MK escondido com olho fechado', await pg.eval_on_selector_all(peca+' button[data-a="mk"]','b=>b.length')==0)
+        await pg.click('#olho'); await pg.wait_for_timeout(100)
+        await pg.click(peca+' button[data-a="mk"]'); await pg.wait_for_timeout(100)
+        await pg.fill('#mkCampo','chaveiro'); await pg.click('#formMK button[type=submit]')
+        check('MK inválido avisa', 'Não entendi' in await pg.text_content('#mkAviso') and await pg.evaluate("document.getElementById('dlgMK').open"))
+        await pg.fill('#mkCampo','https://makerworld.com/pt/models/3165354-our-lady-of-the-rosary#profileId-3577775')
+        await pg.click('#formMK button[type=submit]'); await pg.wait_for_timeout(300)
+        href = await pg.get_attribute(peca+' a.mk','href')
+        check('MK salvo com link do perfil', href=='https://makerworld.com/pt/models/3165354#profileId-3577775' and 'MK 3165354' in await pg.text_content(peca+' a.mk'), href)
+        await pg.click('#olho'); await pg.wait_for_timeout(100)
+        check('MK some ao esconder', await pg.eval_on_selector_all(peca+' a.mk','a=>a.length')==0 and '3165354' not in await pg.text_content('#listaPecas'))
         # --- Marketplace (Mercado Livre, valores padrão: 12%, R$ 6,75 abaixo de R$ 79, metade abaixo de R$ 12,50)
         await pg.click('#tabs a[data-v="mercado"]'); await pg.wait_for_timeout(200)
         ml = '#listaML li:has-text("Chaveiro")'

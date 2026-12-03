@@ -38,6 +38,7 @@ App de cálculo de preços, catálogo e pedidos da **DT 3D STUDIO**, uma pequena
 - Cada venda guarda o **valor real recebido**; "Dinheiro recebido" e "Lucro de verdade" usam esses valores. Somas feitas no servidor: dois celulares não perdem venda.
 - **Desfazer última venda** desfaz a venda inteira (ex.: as 10 unidades de uma vez).
 - **Olho "Ver custo"**: o custo de cada peça e o "Lucro de verdade" ficam **escondidos do cliente** por padrão. Tocar no olho mostra; esconde sozinho ao trocar de aba ou quando a tela apaga. Sem PIN, porque os meninos precisam ver o custo para negociar. Na janela do Vendi várias, com o olho fechado, o aviso de prejuízo continua, mas sem valores.
+- **Código MakerWorld (MK)**: campo opcional na calculadora ("Código MakerWorld") e botão **Código MK** em cada peça. Aceita o link do modelo colado do MakerWorld ou só o número; guarda o número do modelo e, se o link tiver, o perfil de impressão (`#profileId-…`). No catálogo aparece **MK 3165354**, que abre o modelo no MakerWorld (já no perfil certo) para mandar imprimir. Fica **escondido junto com o custo** (só aparece com o olho aberto), para o cliente não ver de onde vem o modelo.
 - **Copiar catálogo para o WhatsApp**.
 
 ### Pedidos (encomendas)
@@ -76,6 +77,7 @@ App de cálculo de preços, catálogo e pedidos da **DT 3D STUDIO**, uma pequena
 | `app.js` | Cálculo, catálogo, fotos, pedidos, mensagens, PIN e navegação |
 | `store.js` | Dados: modo local (`localStorage`) ou nuvem (Firestore) |
 | `bambu.js` | Lê o arquivo fatiado do Bambu Studio (`.gcode.3mf` é um ZIP; o tempo e o peso de cada mesa ficam em `Metadata/slice_info.config`); módulo puro, sem tela, sem biblioteca externa (usa `DecompressionStream` do navegador) |
+| `mk.js` | Lê o código do MakerWorld (link ou número) e monta o link do modelo; módulo puro, sem tela |
 | `pix.js` | Gera o **Pix Copia e Cola** (BR Code estático do Banco Central, com CRC16); módulo puro, sem tela |
 | `firebase-config.js` | Configuração pública do Firebase (não é senha) |
 | `firestore.rules` | Regras de segurança do banco: código da família + conferência de cada campo gravado (tipo e tamanho). **Campo novo no app precisa entrar aqui também** |
@@ -96,10 +98,11 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 
 | Arquivo | O que testa |
 |---|---|
-| `tests/regressao.py` | O app inteiro: calculadora, botão Pegar do Bambu Studio, lápis, olho do custo, vendas e quem vendeu, pedidos (metade, tudo, resto), telefone, foto, Marketplace e PIN |
+| `tests/regressao.py` | O app inteiro: calculadora, botão Pegar do Bambu Studio, lápis, olho do custo, vendas e quem vendeu, pedidos (metade, tudo, resto), telefone, foto, código MakerWorld (escondido com o olho fechado), Marketplace e PIN |
 | `tests/seguranca.py` | Dados maliciosos vindos da nuvem não podem rodar código no app |
 | `tests/bambu.test.mjs` | Leitura dos arquivos do Bambu Studio: uma e várias mesas, soma (exemplo dos 50 chaveiros), objetos pulados, projeto sem fatiar, arquivo inválido e nome da peça. Os arquivos de teste são montados no próprio teste, sem arquivos de clientes no repositório (`node --test tests/bambu.test.mjs`) |
 | `tests/pix.test.mjs` | Gerador do Pix Copia e Cola: CRC conferido com o exemplo do manual do Banco Central, campos, acentos e valores (`node --test tests/pix.test.mjs`) |
+| `tests/mk.test.mjs` | Código MakerWorld: link completo com perfil, só o número, "MK número", textos que não são código e link montado só com números (`node --test tests/mk.test.mjs`) |
 | `tests/regras/` | Regras do Firestore no emulador: o uso normal do app passa e gravações estranhas são recusadas (`npm install` e `npm test` dentro da pasta; precisa de Node e Java) |
 
 ## Decisões
@@ -146,6 +149,7 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 | 30/11/2026 | Regras do Firestore (versão com Marketplace e Pix Copia e Cola) **publicadas** no console; testadas no emulador (11 cenários) e no app (venda e desfazer) |
 | 30/11/2026 | Chave do Firebase (`apiKey`) restrita no Google Cloud: só funciona em `https://williamsrocha.github.io/*`; testado no app (venda e desfazer) |
 | 01/12/2026 | Botão **Pegar do Bambu Studio** na calculadora: lê os arquivos fatiados (`.gcode.3mf`) e preenche nome, peso, quantidade e tempo somando as mesas; conferido com a encomenda real de 50 chaveiros (4 mesas, 256,82 g, 21 h 47 min); sem campo novo no Firestore; testes: app 62, Bambu 9, Pix 7 |
+| 03/12/2026 | **Código MakerWorld (MK)** nas peças: campo na calculadora e botão em cada peça do catálogo; aceita link ou número e guarda modelo e perfil; link abre o modelo no MakerWorld; escondido junto com o custo; campos novos `mk` e `mkPerfil` nas regras do Firestore (só números, até 12 dígitos; perfil só com modelo); testes: app 66, MK 4, regras 11 (com casos novos), segurança OK |
 
 ## Pendências e ideias
 
@@ -164,3 +168,5 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 - [ ] Preencher **nome do recebedor** e **cidade** da conta Pix nos Ajustes.
 - [ ] Testar um Pix Copia e Cola de verdade com valor pequeno (ex.: um pedido de teste de R$ 1,00), pagando do celular do papai, antes de usar com clientes.
 - [x] ~~Restringir a chave do Firebase (`apiKey`) no Google Cloud~~: feito em 30/11/2026.
+- [ ] **Publicar o `firestore.rules` de 03/12** (campos `mk` e `mkPerfil` do código MakerWorld) no console do Firebase. Sem isso, salvar peça com código MK é recusado.
+- [ ] Cadastrar o código MK nas peças que já estão no catálogo (botão **Código MK**, com o olho aberto).

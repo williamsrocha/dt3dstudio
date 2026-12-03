@@ -78,13 +78,16 @@ service cloud.firestore {
         && opc(u, 'em', hora(u.get('em', 0)))
         && opc(u, 'vendedor', vendedorOk(u.get('vendedor', null))));
     }
+    // código do modelo no MakerWorld (só números) e do perfil de impressão
+    function codigoMK(v) { return v is string && v.matches('^[0-9]{1,12}$'); }
     function fotoOk(f) {
       return f is string && f.size() <= 100000
         && f.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$');
     }
     function pecaOk(d, id) {
       return d.keys().hasOnly(['id', 'nome', 'who', 'preco', 'custo', 'vendidas', 'criada',
-                               'recebido', 'custoVendido', 'vendas', 'ultimaVenda', 'foto', 'mlKit'])
+                               'recebido', 'custoVendido', 'vendas', 'ultimaVenda', 'foto', 'mlKit',
+                               'mk', 'mkPerfil'])
         && d.get('id', '') == id
         && texto(d.get('nome', null), 100)
         && opc(d, 'who', vendedorOk(d.get('who', null)))
@@ -97,7 +100,9 @@ service cloud.firestore {
         && opc(d, 'vendas', vendasOk(d.get('vendas', {})))
         && opc(d, 'ultimaVenda', ultimaVendaOk(d.get('ultimaVenda', null)))
         && opc(d, 'foto', fotoOk(d.get('foto', '')))
-        && opc(d, 'mlKit', numero(d.get('mlKit', 1)));
+        && opc(d, 'mlKit', numero(d.get('mlKit', 1)))
+        && opc(d, 'mk', codigoMK(d.get('mk', '')))
+        && opc(d, 'mkPerfil', 'mk' in d && codigoMK(d.get('mkPerfil', '')));
     }
 
     // ---------- pedidos ----------
