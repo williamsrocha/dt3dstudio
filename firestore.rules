@@ -87,7 +87,7 @@ service cloud.firestore {
     function pecaOk(d, id) {
       return d.keys().hasOnly(['id', 'nome', 'who', 'preco', 'custo', 'vendidas', 'criada',
                                'recebido', 'custoVendido', 'vendas', 'ultimaVenda', 'foto', 'mlKit',
-                               'mk', 'mkPerfil'])
+                               'mk', 'mkPerfil', 'medidas'])
         && d.get('id', '') == id
         && texto(d.get('nome', null), 100)
         && opc(d, 'who', vendedorOk(d.get('who', null)))
@@ -102,7 +102,8 @@ service cloud.firestore {
         && opc(d, 'foto', fotoOk(d.get('foto', '')))
         && opc(d, 'mlKit', numero(d.get('mlKit', 1)))
         && opc(d, 'mk', codigoMK(d.get('mk', '')))
-        && opc(d, 'mkPerfil', 'mk' in d && codigoMK(d.get('mkPerfil', '')));
+        && opc(d, 'mkPerfil', 'mk' in d && codigoMK(d.get('mkPerfil', '')))
+        && opc(d, 'medidas', texto(d.get('medidas', null), 40));
     }
 
     // ---------- pedidos ----------

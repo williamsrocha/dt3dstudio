@@ -1,4 +1,4 @@
-"""Teste completo do app: calculadora, arquivo do Bambu Studio, lápis, vendas, pedidos, telefone, foto, código MakerWorld e PIN.
+"""Teste completo do app: calculadora, arquivo do Bambu Studio, lápis, vendas, pedidos, telefone, foto, medidas, código MakerWorld e PIN.
 
 Como rodar (na pasta do repositório):
   1. pip install playwright pillow && playwright install chromium
@@ -166,6 +166,10 @@ async def m():
         check('MK salvo com link do perfil', href=='https://makerworld.com/pt/models/3165354#profileId-3577775' and 'MK 3165354' in await pg.text_content(peca+' a.mk'), href)
         await pg.click('#olho'); await pg.wait_for_timeout(100)
         check('MK some ao esconder', await pg.eval_on_selector_all(peca+' a.mk','a=>a.length')==0 and '3165354' not in await pg.text_content('#listaPecas'))
+        # --- medidas: sempre à vista, na frente do nome
+        await pg.click(peca+' button[data-a="medidas"]'); await pg.wait_for_timeout(100)
+        await pg.fill('#medCampo','  8 × 6   × 3 cm '); await pg.click('#formMedidas button[type=submit]'); await pg.wait_for_timeout(300)
+        check('medidas na frente do nome (olho fechado)', '8 × 6 × 3 cm' in await pg.text_content(peca+' .nm'), await pg.text_content(peca+' .nm'))
         # --- Marketplace (Mercado Livre, valores padrão: 12%, R$ 6,75 abaixo de R$ 79, metade abaixo de R$ 12,50)
         await pg.click('#tabs a[data-v="mercado"]'); await pg.wait_for_timeout(200)
         ml = '#listaML li:has-text("Chaveiro")'
@@ -213,6 +217,7 @@ async def m():
         check('pix do resto com o valor que falta', cr['54'] == '1.75', cr.get('54'))
         await pg.click('#listaPedidos > li:has-text("Maria") button[data-a="msgOrc"]'); await pg.wait_for_timeout(150)
         msg = urllib.parse.unquote((await pg.evaluate('window.__o'))[-1].split('text=')[1])
+        check('orçamento leva as medidas da peça', 'Chaveiro (8 × 6 × 3 cm)' in msg, msg[:200])
         check('orçamento avisa que o Pix Copia e Cola vem na próxima mensagem', 'Pix Copia e Cola' in msg and 'Se preferir, a chave Pix:' in msg, msg[-300:])
         await pg.click('#tabs a[data-v="ajustes"]'); await pg.wait_for_timeout(100)
         await pg.reload(); await pg.wait_for_timeout(600)

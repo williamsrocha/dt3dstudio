@@ -11,6 +11,11 @@ const ML_METADE_ATE = 12.5;   // abaixo desse preço o Mercado Livre cobra metad
 const QUEM = { Davi: 'var(--davi)', Theo: 'var(--theo)' };
 const VENDEDORES = Object.keys(QUEM);
 const vendedorValido = v => VENDEDORES.includes(v) ? v : null;
+// Medidas da peça: texto livre escrito pelos meninos (ex.: "8 × 6 × 3 cm"), até 40 letras.
+const MEDIDAS_MAX = 40;
+const limparMedidas = t => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, MEDIDAS_MAX);
+const medidasDe = id => limparMedidas(st.pecas.find(p => p.id === id)?.medidas);
+const comMedidas = (nome, med) => med ? `${nome} (${med})` : nome;
 const STATUS = {
   aguardando: { nome: 'Esperando pagar a metade', cor: 'var(--st-agu)' },
   producao: { nome: 'Imprimindo', cor: 'var(--st-pro)' },
@@ -149,7 +154,7 @@ function calcular() {
 // Volta a calculadora para o começo (usada ao abrir o app e no botão Limpar).
 // Não mexe no catálogo, nos pedidos nem nos Ajustes.
 function limparCalculadora() {
-  $('nome').value = ''; $('mk').value = ''; $('peso').value = ''; $('qtd').value = 1;
+  $('nome').value = ''; $('medidas').value = ''; $('mk').value = ''; $('peso').value = ''; $('qtd').value = 1;
   $('horas').value = ''; $('minutos').value = ''; $('extras').value = '0,00';
   precoManual = null; fecharEdicaoPreco();
   avisoBambu('');
@@ -282,7 +287,7 @@ function renderPecas() {
   $('listaPecas').innerHTML = ps.length ? ps.map(i => { const id = esc(i.id), foto = fotoSegura(i.foto); return `<li>
       <button class="foto" data-a="foto" data-id="${id}" style="--c:var(--brand)"
         aria-label="${foto ? 'Ver foto de' : 'Colocar foto em'} ${esc(i.nome)}">${foto ? `<img src="${foto}" alt="">` : ico('camera')}</button>
-      <div><div class="nm">${esc(i.nome)}</div>
+      <div><div class="nm">${esc(i.nome)}${limparMedidas(i.medidas) ? ` <span class="med">${esc(limparMedidas(i.medidas))}</span>` : ''}</div>
       <div class="meta">${verCusto ? `custo ${brl(i.custo)} · ` : ''}vendidas: ${n(i.vendidas)}</div>
       ${verCusto && linkMK(i) ? `<a class="mk" href="${linkMK(i)}" target="_blank" rel="noopener noreferrer">${ico('link')}MK ${esc(i.mk)}</a>` : ''}</div>
       <div class="pr">${brl(i.preco)}</div>
@@ -291,6 +296,7 @@ function renderPecas() {
         <button class="varias" data-a="varias" data-id="${id}">${ico('moedas')}Vendi várias</button>
         ${i.ultimaVenda ? `<button data-a="desfazer" data-id="${id}">Desfazer última venda (${n(i.ultimaVenda.qtd)} un)</button>` : ''}
         <button class="go" data-a="orcar" data-id="${id}">${ico('aviao')}Mandar o preço</button>
+        <button data-a="medidas" data-id="${id}">${ico('regua')}Medidas</button>
         ${verCusto ? `<button data-a="mk" data-id="${id}">${ico('lapis')}${i.mk ? 'Trocar código MK' : 'Código MK'}</button>` : ''}
         <button data-a="apagar" data-id="${id}">${ico('lixeira')}Apagar</button>
       </div></li>`; }).join('')
@@ -338,6 +344,20 @@ function gravarMK(p, cod) {
   store.savePeca({ ...resto, ...cod });
 }
 
+/* ---------- medidas da peça ---------- */
+// Ficam sempre à vista: são para o cliente saber o tamanho.
+let medPecaId = null;
+function abrirMedidas(p) {
+  medPecaId = p.id;
+  $('medTitulo').textContent = 'Medidas · ' + p.nome;
+  $('medCampo').value = limparMedidas(p.medidas);
+  $('dlgMedidas').showModal(); $('medCampo').focus();
+}
+function gravarMedidas(p, texto) {
+  const { medidas, ...resto } = p; const m = limparMedidas(texto);
+  store.savePeca(m ? { ...resto, medidas: m } : resto);
+}
+
 /* ---------- pedidos ---------- */
 // Valores do pedido: o desconto sai do subtotal; a metade e o lucro já consideram o desconto.
 const subtotalPedido = p => p.itens.reduce((s, i) => s + n(i.qtd) * n(i.preco), 0);
@@ -352,7 +372,8 @@ const pagoPedido = p => p.status === 'aguardando' ? 0 : pagouTudo(p) ? totalPedi
 const faltaPedido = p => p.status === 'producao' ? totalPedido(p) - pagoPedido(p) : 0;
 
 function linhaItem(i) {
-  return i.qtd > 1 ? `• ${i.qtd}x ${i.nome} — ${brl(i.preco)} cada = ${brl(i.qtd * i.preco)}` : `• 1x ${i.nome} — ${brl(i.preco)}`;
+  const nome = comMedidas(i.nome, medidasDe(i.pecaId));   // medidas vêm do catálogo (vale para pedidos antigos também)
+  return i.qtd > 1 ? `• ${i.qtd}x ${nome} — ${brl(i.preco)} cada = ${brl(i.qtd * i.preco)}` : `• 1x ${nome} — ${brl(i.preco)}`;
 }
 
 function msgOrcamento(p) {
@@ -681,19 +702,26 @@ function ligarEventos() {
     if (!atual.nome) { toast('Dê um nome para a peça'); $('nome').focus(); return null; }
     const cod = lerMK($('mk').value);
     if (!cod) { toast('Não entendi o código do MakerWorld. Cole o link do modelo ou só o número.'); $('mk').focus(); return null; }
+    const med = limparMedidas($('medidas').value);
     const igual = st.pecas.find(p => p.nome === atual.nome && iguais(p.preco, atual.preco));
     if (igual) {
-      // peça repetida: se veio um código novo, guarda nela
-      if (cod.mk && (cod.mk !== igual.mk || cod.mkPerfil !== igual.mkPerfil)) { gravarMK(igual, cod); return { peca: igual, nova: false, mk: true }; }
+      // peça repetida: se vieram código MK ou medidas novos, guarda nela
+      const novoMK = cod.mk && (cod.mk !== igual.mk || cod.mkPerfil !== igual.mkPerfil);
+      const novaMed = med && med !== limparMedidas(igual.medidas);
+      if (novoMK || novaMed) {
+        const { mk, mkPerfil, ...resto } = igual;
+        store.savePeca({ ...(novoMK ? resto : igual), ...(novoMK ? cod : {}), ...(novaMed ? { medidas: med } : {}) });
+        return { peca: igual, nova: false, atualizada: true };
+      }
       return { peca: igual, nova: false };
     }
-    const peca = { id: uid(), nome: atual.nome, preco: atual.preco, custo: atual.custo, vendidas: 0, criada: Date.now(), ...cod };
+    const peca = { id: uid(), nome: atual.nome, preco: atual.preco, custo: atual.custo, vendidas: 0, criada: Date.now(), ...cod, ...(med ? { medidas: med } : {}) };
     store.savePeca(peca);
     return { peca, nova: true };
   }
   $('save').addEventListener('click', () => {
     const r = salvarPecaAtual(); if (!r) return;
-    toast(r.nova ? 'Salvo no catálogo!' : r.mk ? 'Essa peça já estava no catálogo: código MK guardado nela' : 'Essa peça já está no catálogo');
+    toast(r.nova ? 'Salvo no catálogo!' : r.atualizada ? 'Essa peça já estava no catálogo: dados novos guardados nela' : 'Essa peça já está no catálogo');
   });
   $('orcar').addEventListener('click', () => {
     const r = salvarPecaAtual(); if (!r) return;
@@ -716,6 +744,7 @@ function ligarEventos() {
     }
     if (a === 'orcar') { location.hash = 'pedidos'; abrirForm(null, p.id); }
     if (a === 'mk') abrirMK(p);
+    if (a === 'medidas') abrirMedidas(p);
     if (a === 'apagar' && await perguntar(`Apagar “${p.nome}” do catálogo?`, 'Apagar', 'Cancelar')) store.deletePeca(p.id);
   });
 
@@ -738,6 +767,13 @@ function ligarEventos() {
     if (await perguntar(`Tirar o código MK de “${p.nome}”?`, 'Tirar', 'Cancelar')) { gravarMK(p, {}); toast('Código removido'); }
   });
   $('mkCancelar').addEventListener('click', () => $('dlgMK').close());
+  $('formMedidas').addEventListener('submit', e => {
+    e.preventDefault();
+    const p = st.pecas.find(x => x.id === medPecaId); $('dlgMedidas').close(); if (!p) return;
+    gravarMedidas(p, $('medCampo').value);
+    toast(limparMedidas($('medCampo').value) ? 'Medidas guardadas' : 'Medidas removidas');
+  });
+  $('medCancelar').addEventListener('click', () => $('dlgMedidas').close());
   $('fotoTrocar').addEventListener('click', () => { $('dlgFoto').close(); escolherFoto(fotoPecaId); });
   $('fotoFechar').addEventListener('click', () => $('dlgFoto').close());
   $('fotoRemover').addEventListener('click', async () => {
@@ -761,7 +797,7 @@ function ligarEventos() {
   });
 
   $('copiarCatalogo').addEventListener('click', () => {
-    const t = '*DT 3D STUDIO* — Pecinhas à venda\n' + (st.pecas.length ? st.pecas.map(i => `• ${i.nome} — ${brl(i.preco)}`).join('\n') : '(catálogo vazio)') + `\n\nSiga a gente no Instagram: ${INSTAGRAM}`;
+    const t = '*DT 3D STUDIO* — Pecinhas à venda\n' + (st.pecas.length ? st.pecas.map(i => `• ${comMedidas(i.nome, limparMedidas(i.medidas))} — ${brl(i.preco)}`).join('\n') : '(catálogo vazio)') + `\n\nSiga a gente no Instagram: ${INSTAGRAM}`;
     copiar(t, 'Catálogo copiado! Cole no WhatsApp.');
   });
   $('zerar').addEventListener('click', async () => {
