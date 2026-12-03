@@ -150,6 +150,7 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 | 30/11/2026 | Chave do Firebase (`apiKey`) restrita no Google Cloud: só funciona em `https://williamsrocha.github.io/*`; testado no app (venda e desfazer) |
 | 01/12/2026 | Botão **Pegar do Bambu Studio** na calculadora: lê os arquivos fatiados (`.gcode.3mf`) e preenche nome, peso, quantidade e tempo somando as mesas; conferido com a encomenda real de 50 chaveiros (4 mesas, 256,82 g, 21 h 47 min); sem campo novo no Firestore; testes: app 62, Bambu 9, Pix 7 |
 | 03/12/2026 | **Código MakerWorld (MK)** nas peças: campo na calculadora e botão em cada peça do catálogo; aceita link ou número e guarda modelo e perfil; link abre o modelo no MakerWorld; escondido junto com o custo; campos novos `mk` e `mkPerfil` nas regras do Firestore (só números, até 12 dígitos; perfil só com modelo); testes: app 66, MK 4, regras 11 (com casos novos), segurança OK |
+| 03/12/2026 | Regras do Firestore com o código MakerWorld (`mk`, `mkPerfil`) **publicadas** no console |
 
 ## Pendências e ideias
 
@@ -168,5 +169,6 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 - [ ] Preencher **nome do recebedor** e **cidade** da conta Pix nos Ajustes.
 - [ ] Testar um Pix Copia e Cola de verdade com valor pequeno (ex.: um pedido de teste de R$ 1,00), pagando do celular do papai, antes de usar com clientes.
 - [x] ~~Restringir a chave do Firebase (`apiKey`) no Google Cloud~~: feito em 30/11/2026.
-- [ ] **Publicar o `firestore.rules` de 03/12** (campos `mk` e `mkPerfil` do código MakerWorld) no console do Firebase. Sem isso, salvar peça com código MK é recusado.
+- [x] ~~Publicar o `firestore.rules` de 03/12 (campos `mk` e `mkPerfil` do código MakerWorld)~~: publicado em 03/12/2026.
+- [ ] Testar no celular se o link **MK** abre o modelo certo no MakerWorld (já no perfil de impressão).
 - [ ] Cadastrar o código MK nas peças que já estão no catálogo (botão **Código MK**, com o olho aberto).
