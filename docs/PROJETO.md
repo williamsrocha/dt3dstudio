@@ -153,6 +153,7 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 | 03/12/2026 | **Código MakerWorld (MK)** nas peças: campo na calculadora e botão em cada peça do catálogo; aceita link ou número e guarda modelo e perfil; link abre o modelo no MakerWorld; escondido junto com o custo; campos novos `mk` e `mkPerfil` nas regras do Firestore (só números, até 12 dígitos; perfil só com modelo); testes: app 66, MK 4, regras 11 (com casos novos), segurança OK |
 | 03/12/2026 | Regras do Firestore com o código MakerWorld (`mk`, `mkPerfil`) **publicadas** no console |
 | 03/12/2026 | **Medidas** das peças: campo livre na calculadora e botão em cada peça; etiqueta ao lado do nome, sempre visível; entram no Copiar catálogo e nas mensagens do pedido; peça repetida salva pela calculadora recebe medidas e código MK novos; campo novo `medidas` nas regras do Firestore (texto até 40 letras); testes: app 68, regras 11 (com casos novos), segurança OK |
+| 03/12/2026 | Regras do Firestore com o campo `medidas` **publicadas** no console; testado no app |
 
 ## Pendências e ideias
 
@@ -173,6 +174,6 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 - [x] ~~Restringir a chave do Firebase (`apiKey`) no Google Cloud~~: feito em 30/11/2026.
 - [x] ~~Publicar o `firestore.rules` de 03/12 (campos `mk` e `mkPerfil` do código MakerWorld)~~: publicado em 03/12/2026.
 - [x] ~~Testar no celular se o link **MK** abre o modelo certo no MakerWorld~~: testado em 03/12/2026, tudo certo.
-- [ ] **Publicar o `firestore.rules` com o campo `medidas`** (03/12) no console do Firebase. Sem isso, salvar medidas é recusado.
+- [x] ~~Publicar o `firestore.rules` com o campo `medidas`~~: publicado em 03/12/2026 e testado no app (medidas continuam depois de reabrir).
 - [ ] Colocar as medidas nas peças que já estão no catálogo (botão **Medidas**).
 - [ ] Cadastrar o código MK nas peças que já estão no catálogo (botão **Código MK**, com o olho aberto).
