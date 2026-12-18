@@ -328,6 +328,19 @@
     </div>
   </form>
 </dialog>
+<dialog id="dlgFiado">
+  <form id="formFiado" novalidate>
+    <h3 id="fiadoTitulo">Entreguei, falta receber</h3>
+    <p class="hint" id="fiadoInfo"></p>
+    <label for="fiadoData">Até quando o cliente vai pagar o resto?</label>
+    <input id="fiadoData" type="date">
+    <p class="aviso" id="fiadoAviso" role="status"></p>
+    <div class="tools">
+      <button class="btn primary" type="submit">Salvar</button>
+      <button class="btn ghost" id="fiadoCancelar" type="button">Cancelar</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="dlgMedidas">
   <form id="formMedidas" novalidate>
     <h3 id="medTitulo">Medidas</h3>

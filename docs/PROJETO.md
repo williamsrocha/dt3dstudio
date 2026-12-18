@@ -50,9 +50,10 @@ App de cálculo de preços, catálogo e pedidos da **DT 3D STUDIO**, uma pequena
 - **Avisos de negociação**: ainda ganham / só pagam o custo / prejuízo (com confirmação ao salvar).
 - Fluxo: **Esperando pagar a metade → Imprimindo → Entregue**.
 - Pagamento: **Cliente pagou a metade** ou **Cliente pagou tudo**; com a metade paga, **Cliente pagou o resto** antes da entrega. Pedido pago mostra a etiqueta **Pago**, "Falta: R$ 0,00" e só o botão **Entreguei**; a confirmação diz "Nada a pagar na entrega!". "Ainda não pagou" desfaz um passo (o resto ou o primeiro pagamento).
+- **Entreguei, falta receber** (fiado): com a metade paga, o cliente leva a peça e paga o resto depois. O app pergunta **até quando** ele vai pagar (sugere 7 dias; campo `pagarAte`). O pedido fica **Entregue** com a etiqueta **"Falta receber R$ X"**, que vira **"Vence hoje"** no dia e **"Atrasado"** (vermelho) depois. Botões: **Lembrar o cliente no WhatsApp** (mensagem com valor e data), **Mandar Pix do resto**, **Cliente pagou o resto** (fica entregue e pago), **Mudar a data** e **Desfazer entrega**. O resto do fiado **não entra** em "A receber na entrega" e o lucro do pedido só entra em "Lucro dos entregues" quando o resto for pago.
 - Mensagens prontas pelo WhatsApp: **orçamento** (com Pix e sinal de 50%) e **confirmação** (com data de entrega).
 - **Pix Copia e Cola**: botões "Mandar Pix Copia e Cola (metade)" e "Mandar Pix do resto" mandam uma mensagem **só com o código**. O cliente copia a mensagem inteira, cola no banco (Pix → Pix Copia e Cola) e o valor já vem preenchido. Precisa de chave, nome do recebedor e cidade nos Ajustes.
-- Totais: para imprimir, já recebido, a receber na entrega, lucro dos entregues.
+- Totais: para imprimir, já recebido, a receber na entrega, **fiado** (só aparece quando há; mostra quantos clientes e quantos atrasados), lucro dos entregues.
 
 ### Ajustes
 - Chave Pix, validade do orçamento, prazo padrão e custos da impressora (rolo, potência, tarifa, desgaste, falhas, arredondamento).
@@ -156,6 +157,7 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 | 03/12/2026 | **Medidas** das peças: campo livre na calculadora e botão em cada peça; etiqueta ao lado do nome, sempre visível; entram no Copiar catálogo e nas mensagens do pedido; peça repetida salva pela calculadora recebe medidas e código MK novos; campo novo `medidas` nas regras do Firestore (texto até 40 letras); testes: app 68, regras 11 (com casos novos), segurança OK |
 | 03/12/2026 | Regras do Firestore com o campo `medidas` **publicadas** no console; testado no app |
 | 18/12/2026 | Botão **Trocar preço** em cada peça do catálogo (só com o olho aberto): muda o preço de tabela sem mexer nas vendas já registradas nem nos pedidos; avisa lucro/prejuízo e pede confirmação abaixo do custo; peças antigas têm o recebido gravado antes da troca; sem campo novo no Firestore (nada a publicar no console); testes: app 75 |
+| 18/12/2026 | **Entreguei, falta receber** (fiado) nos pedidos: entregue com só a metade paga e dia combinado para pagar o resto; etiqueta Falta receber / Vence hoje / Atrasado; lembrete e Pix do resto pelo WhatsApp; total **Fiado** separado; lucro só quando o resto é pago; campo novo `pagarAte` nas regras do Firestore (número inteiro, data em milissegundos); testes: app 83, regras 11 (com casos novos), segurança OK |
 
 ## Pendências e ideias
 
@@ -181,3 +183,5 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 - [ ] Cadastrar o código MK nas peças que já estão no catálogo (botão **Código MK**, com o olho aberto).
 - [ ] Revisar os preços das peças cadastradas há mais tempo (botão **Trocar preço**, com o olho aberto).
 - [ ] Avaliar **atualizar também o custo** de uma peça antiga com o cálculo de hoje (filamento e energia mudam de preço). Hoje a calculadora, ao salvar com o mesmo nome e outro preço, cria uma **segunda peça** em vez de atualizar a existente.
+- [ ] **Publicar o `firestore.rules` com o campo `pagarAte`** (fiado) no console do Firebase. Sem isso, "Entreguei, falta receber" não grava.
+- [ ] Marcar como **Entreguei, falta receber** o pedido entregue nesta semana em que o cliente pediu prazo para pagar a outra metade.

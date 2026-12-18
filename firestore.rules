@@ -111,7 +111,8 @@ service cloud.firestore {
     // limitam a quantidade de itens (o app já trata cada item como texto/número seguro).
     function pedidoOk(d, id) {
       return d.keys().hasOnly(['id', 'status', 'criada', 'cliente', 'fone', 'prazo', 'itens',
-                               'desconto', 'vendedor', 'pago', 'restoAntes', 'sinalEm', 'entregueEm'])
+                               'desconto', 'vendedor', 'pago', 'restoAntes', 'sinalEm', 'entregueEm',
+                               'pagarAte'])
         && d.get('id', '') == id
         && d.get('status', '') in ['aguardando', 'producao', 'entregue']
         && texto(d.get('cliente', null), 100)
@@ -124,7 +125,9 @@ service cloud.firestore {
         && opc(d, 'restoAntes', d.get('restoAntes', false) is bool)
         && opc(d, 'criada', hora(d.get('criada', 0)))
         && opc(d, 'sinalEm', horaOuNulo(d.get('sinalEm', null)))
-        && opc(d, 'entregueEm', horaOuNulo(d.get('entregueEm', null)));
+        && opc(d, 'entregueEm', horaOuNulo(d.get('entregueEm', null)))
+        // entregue com o resto para depois: dia combinado para pagar (18/12/2026)
+        && opc(d, 'pagarAte', hora(d.get('pagarAte', 0)));
     }
 
     match /familias/{codigo} {

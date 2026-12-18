@@ -104,6 +104,10 @@ test('pedido: criar, sinal, pagou tudo, pagou o resto, entregar, voltar, reabrir
   await assertSucceeds(setDoc(pedido('o1'), { ...p, status: 'producao', pago: 'total', restoAntes: false, sinalEm: agora() }));
   await assertSucceeds(setDoc(pedido('o1'), { ...p, status: 'producao', pago: 'total', restoAntes: true, sinalEm: agora() }));
   await assertSucceeds(setDoc(pedido('o1'), { ...p, status: 'entregue', pago: 'total', entregueEm: agora(), sinalEm: agora() }));
+  // entregue com o resto para depois (fiado), mudar a data e depois pagar o resto
+  await assertSucceeds(setDoc(pedido('o1'), { ...p, status: 'entregue', pago: 'metade', restoAntes: false, entregueEm: agora(), sinalEm: agora(), pagarAte: agora() + 7 * 86400000 }));
+  await assertSucceeds(setDoc(pedido('o1'), { ...p, status: 'entregue', pago: 'metade', restoAntes: false, entregueEm: agora(), sinalEm: agora(), pagarAte: agora() + 9 * 86400000 }));
+  await assertSucceeds(setDoc(pedido('o1'), { ...p, status: 'entregue', pago: 'total', restoAntes: false, entregueEm: agora(), sinalEm: agora() }));
   await assertSucceeds(setDoc(pedido('o1'), { ...p, status: 'producao', entregueEm: null, sinalEm: agora() }));
   await assertSucceeds(setDoc(pedido('o1'), { ...p, status: 'aguardando', pago: null, restoAntes: false, sinalEm: null }));
   await assertSucceeds(deleteDoc(pedido('o1')));
@@ -178,4 +182,7 @@ test('pedido: campos a mais, status inválido, cliente gigante e itens demais s�
   await assertFails(setDoc(pedido('o1'), { ...p, restoAntes: 'sim' }));
   await assertFails(setDoc(pedido('o1'), { ...p, vendedor: 'Hacker' }));
   await assertFails(setDoc(pedido('o1'), { ...p, sinalEm: 'amanhã' }));
+  await assertFails(setDoc(pedido('o1'), { ...p, pagarAte: 'semana que vem' }));
+  await assertFails(setDoc(pedido('o1'), { ...p, pagarAte: -1 }));
+  await assertFails(setDoc(pedido('o1'), { ...p, pagarAte: 1.5 }));
 });

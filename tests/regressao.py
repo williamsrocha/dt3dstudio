@@ -1,4 +1,4 @@
-"""Teste completo do app: calculadora, arquivo do Bambu Studio, lápis, vendas, troca de preço, pedidos, telefone, foto, medidas, código MakerWorld e PIN.
+"""Teste completo do app: calculadora, arquivo do Bambu Studio, lápis, vendas, troca de preço, pedidos (com fiado), telefone, foto, medidas, código MakerWorld e PIN.
 
 Como rodar (na pasta do repositório):
   1. pip install playwright pillow && playwright install chromium
@@ -148,6 +148,21 @@ async def m():
         check('desfazer resto volta à metade', 'Imprimindo' in txt and 'Metade paga' in txt, txt[:200])
         await pg.click(card('Ana')+' button[data-a="entregue"]'); await pg.wait_for_timeout(150)
         check('entrega com metade cobra o resto', 'recebeu o resto' in await pg.text_content('#dlgTexto')); await pg.click('#dlgNao'); await pg.wait_for_timeout(150)
+        # --- entreguei, falta receber (fiado) com o dia combinado
+        lucro_antes = (await pg.text_content('#totPedidos')).split('Lucro dos entregues')[1][:12]
+        await pg.click(card('Ana')+' button[data-a="fiado"]'); await pg.wait_for_timeout(150)
+        hoje7 = await pg.evaluate("(()=>{const d=new Date(Date.now()+7*864e5);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})()")
+        check('fiado sugere 7 dias', await pg.input_value('#fiadoData')==hoje7, await pg.input_value('#fiadoData'))
+        await pg.click('#formFiado button[type=submit]'); await pg.wait_for_timeout(300)
+        txt = await pg.text_content(card('Ana'))
+        check('fiado: entregue com falta receber', 'Entregue' in txt and 'Falta receber '+R(1.75) in txt and 'Pagar até' in txt, txt[:300])
+        tot = await pg.text_content('#totPedidos')
+        check('fiado: total separado e fora do a receber na entrega', 'Fiado (entregue, falta receber)'+R(1.75) in tot and 'A receber na entregaR$\xa00,00' in tot, tot)
+        check('fiado: lucro só quando pagar', tot.split('Lucro dos entregues')[1][:12]==lucro_antes, tot)
+        await pg.click(card('Ana')+' button[data-a="fiado"]'); await pg.wait_for_timeout(150)
+        ontem = await pg.evaluate("(()=>{const d=new Date(Date.now()-864e5);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})()")
+        await pg.fill('#fiadoData', ontem); await pg.click('#formFiado button[type=submit]'); await pg.wait_for_timeout(300)
+        check('fiado: data passada fica Atrasado', 'Atrasado' in await pg.text_content(card('Ana')) and '1 atrasado' in await pg.text_content('#totPedidos'))
         # --- foto
         await pg.click('#tabs a[data-v="pecas"]'); await pg.wait_for_timeout(200)
         async with pg.expect_file_chooser() as fc: await pg.click('#listaPecas .foto')
@@ -232,6 +247,13 @@ async def m():
         await pg.click('#listaPedidos > li:has-text("Ana") button[data-a="pixResto"]'); await pg.wait_for_timeout(150)
         cr = campos(urllib.parse.unquote((await pg.evaluate('window.__o'))[-1].split('text=')[1]))
         check('pix do resto com o valor que falta', cr['54'] == '1.75', cr.get('54'))
+        await pg.click(card('Ana')+' button[data-a="lembrete"]'); await pg.wait_for_timeout(150)
+        msg = urllib.parse.unquote((await pg.evaluate('window.__o'))[-1].split('text=')[1])
+        check('lembrete do fiado com valor e data', 'Lembrete' in msg and R(1.75) in msg and 'Pix Copia e Cola' in msg, msg)
+        await pg.click(card('Ana')+' button[data-a="resto"]'); await pg.wait_for_timeout(150); await pg.click('#dlgSim'); await pg.wait_for_timeout(300)
+        txt = await pg.text_content(card('Ana')); tot = await pg.text_content('#totPedidos')
+        check('fiado pago: entregue e pago, sem fiado nos totais', 'Pago: '+R(3.5) in txt and 'Falta receber' not in txt and 'Atrasado' not in txt and 'Fiado' not in tot, (txt[:200], tot))
+        check('fiado pago: lucro entra', tot.split('Lucro dos entregues')[1][:12]!=lucro_antes, tot)
         await pg.click('#listaPedidos > li:has-text("Maria") button[data-a="msgOrc"]'); await pg.wait_for_timeout(150)
         msg = urllib.parse.unquote((await pg.evaluate('window.__o'))[-1].split('text=')[1])
         check('orçamento leva as medidas da peça', 'Chaveiro (8 × 6 × 3 cm)' in msg, msg[:200])

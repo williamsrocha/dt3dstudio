@@ -397,9 +397,18 @@ const custoPedido = p => p.itens.reduce((s, i) => s + n(i.qtd) * n(i.custo), 0);
 const lucroPedido = p => totalPedido(p) - custoPedido(p);
 const sinalPedido = p => Math.round(totalPedido(p) * 50) / 100;
 // Pagamento: em produção o cliente pagou a metade (padrão) ou tudo; entregue = tudo pago.
-const pagouTudo = p => p.status === 'entregue' || (p.status === 'producao' && p.pago === 'total');
+// "Fiado": peça entregue com só a metade paga; pagarAte é o dia que o cliente prometeu pagar o resto.
+const fiado = p => p.status === 'entregue' && typeof p.pagarAte === 'number';
+const pagouTudo = p => p.status === 'entregue' ? !fiado(p) : p.status === 'producao' && p.pago === 'total';
 const pagoPedido = p => p.status === 'aguardando' ? 0 : pagouTudo(p) ? totalPedido(p) : sinalPedido(p);
-const faltaPedido = p => p.status === 'producao' ? totalPedido(p) - pagoPedido(p) : 0;
+const faltaPedido = p => p.status === 'producao' || fiado(p) ? totalPedido(p) - pagoPedido(p) : 0;
+const inicioDia = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+// 'atrasado' (passou do dia), 'hoje' (vence hoje) ou 'ok'
+const situacaoFiado = p => { const h = inicioDia(Date.now()), d = inicioDia(p.pagarAte); return h > d ? 'atrasado' : h === d ? 'hoje' : 'ok'; };
+// campo de data (AAAA-MM-DD) <-> meio-dia daquele dia (evita trocar de dia por fuso)
+const dataParaCampo = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const campoParaData = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], 12).getTime() : null; };
+const semFiado = p => { const { pagarAte, ...r } = p; return r; };
 
 function linhaItem(i) {
   const nome = comMedidas(i.nome, medidasDe(i.pecaId));   // medidas vêm do catálogo (vale para pedidos antigos também)
@@ -438,17 +447,38 @@ function msgConfirmacao(p) {
   ].join('\n');
 }
 
+function etiquetaFiado(p) {
+  const sit = situacaoFiado(p);
+  const txt = sit === 'atrasado' ? `Atrasado · falta ${brl(faltaPedido(p))}` : sit === 'hoje' ? `Vence hoje · ${brl(faltaPedido(p))}` : `Falta receber ${brl(faltaPedido(p))}`;
+  return `<span class="st fiado${sit === 'ok' ? '' : ' atrasado'}">${txt}</span>`;
+}
+
+function msgLembrete(p) {
+  const sit = situacaoFiado(p);
+  return [
+    '*DT 3D STUDIO* — Lembrete',
+    `Oi, ${p.cliente}! Tudo bem?`,
+    `Passando para lembrar do restante do seu pedido: *${brl(faltaPedido(p))}*, combinado para ${sit === 'hoje' ? '*hoje*' : `o dia ${dataBR(p.pagarAte)}`}.`,
+    pixPronto() ? 'Vou mandar o código *Pix Copia e Cola* na próxima mensagem, com o valor certinho.' : (cfg('pix') ? `Chave Pix: ${cfg('pix')}` : ''),
+    'Obrigado!',
+    INSTAGRAM,
+  ].filter(Boolean).join('\n');
+}
+
 function renderPedidos() {
   const ps = st.pedidos;
   const recebido = ps.reduce((s, p) => s + pagoPedido(p), 0);
-  const aReceber = ps.reduce((s, p) => s + faltaPedido(p), 0);
+  const aReceber = ps.filter(p => p.status === 'producao').reduce((s, p) => s + faltaPedido(p), 0);
+  const fiados = ps.filter(fiado), totFiado = fiados.reduce((s, p) => s + faltaPedido(p), 0);
+  const atrasados = fiados.filter(p => situacaoFiado(p) === 'atrasado').length;
   const emProd = ps.filter(p => p.status === 'producao').length;
-  const lucro = ps.filter(p => p.status === 'entregue').reduce((s, p) => s + lucroPedido(p), 0);
+  // lucro só conta pedido entregue E pago (o fiado entra quando o resto cair)
+  const lucro = ps.filter(p => p.status === 'entregue' && !fiado(p)).reduce((s, p) => s + lucroPedido(p), 0);
   const porVend = VENDEDORES.map(v => {
     const meus = ps.filter(p => vendedorValido(p.vendedor) === v);
     return `<div class="vend" style="--c:${QUEM[v]}">${v}<b>${brl(meus.reduce((s, p) => s + pagoPedido(p), 0))}</b><small>${meus.length} pedido${meus.length === 1 ? '' : 's'} · já recebido</small></div>`;
   }).join('');
-  $('totPedidos').innerHTML = `<div>Para imprimir<b>${emProd}</b></div><div>Já recebido<b>${brl(recebido)}</b></div><div>A receber na entrega<b>${brl(aReceber)}</b></div><div>Lucro dos entregues<b>${brl(lucro)}</b></div><i class="quebra"></i>${porVend}`;
+  $('totPedidos').innerHTML = `<div>Para imprimir<b>${emProd}</b></div><div>Já recebido<b>${brl(recebido)}</b></div><div>A receber na entrega<b>${brl(aReceber)}</b></div>${fiados.length ? `<div class="fiado${atrasados ? ' atrasado' : ''}">Fiado (entregue, falta receber)<b>${brl(totFiado)}</b><small>${fiados.length} cliente${fiados.length === 1 ? '' : 's'}${atrasados ? ` · ${atrasados} atrasado${atrasados === 1 ? '' : 's'}` : ''}</small></div>` : ''}<div>Lucro dos entregues<b>${brl(lucro)}</b></div><i class="quebra"></i>${porVend}`;
   $('listaPedidos').innerHTML = ps.length ? ps.map(p => {
     const s = STATUS[p.status] || STATUS.aguardando, id = esc(p.id);
     const total = totalPedido(p), sinal = sinalPedido(p);
@@ -456,7 +486,9 @@ function renderPedidos() {
       ? `<span>Metade: <b>${brl(sinal)}</b></span><span>Preço vale até <b>${dataBR(p.criada + cfg('validade') * DIA)}</b></span>`
       : p.status === 'producao'
         ? `<span>${pagouTudo(p) ? 'Pago' : 'Metade paga'}: <b>${brl(pagoPedido(p))}</b></span><span>Falta: <b>${brl(faltaPedido(p))}</b></span><span>Entrega: <b>${dataBR(p.sinalEm + p.prazo * DIA)}</b></span>`
-        : `<span>Pago: <b>${brl(total)}</b></span><span>Entregue em <b>${dataBR(p.entregueEm)}</b></span>`;
+        : fiado(p)
+          ? `<span>Metade paga: <b>${brl(pagoPedido(p))}</b></span><span>Falta: <b>${brl(faltaPedido(p))}</b></span><span>Pagar até <b>${dataBR(p.pagarAte)}</b></span><span>Entregue em <b>${dataBR(p.entregueEm)}</b></span>`
+          : `<span>Pago: <b>${brl(total)}</b></span><span>Entregue em <b>${dataBR(p.entregueEm)}</b></span>`;
     const bts = {
       aguardando: `<button class="wa" data-a="msgOrc" data-id="${id}">${ico('aviao')}Mandar preço no WhatsApp</button>
         <button class="wa" data-a="pixSinal" data-id="${id}">${ico('copiar')}Mandar Pix Copia e Cola (${brl(sinalPedido(p))})</button>
@@ -467,12 +499,19 @@ function renderPedidos() {
         ${pagouTudo(p) ? '' : `<button class="wa" data-a="pixResto" data-id="${id}">${ico('copiar')}Mandar Pix do resto (${brl(faltaPedido(p))})</button>
         <button class="go" data-a="resto" data-id="${id}">${ico('moeda')}Cliente pagou o resto</button>`}
         <button class="go" data-a="entregue" data-id="${id}">${ico('caixa')}${pagouTudo(p) ? 'Entreguei' : 'Entreguei e recebi o resto'}</button>
+        ${pagouTudo(p) ? '' : `<button data-a="fiado" data-id="${id}">${ico('caixa')}Entreguei, falta receber</button>`}
         <button data-a="voltar" data-id="${id}">${p.restoAntes ? 'Desfazer pagamento do resto' : 'Ainda não pagou'}</button>`,
-      entregue: `<button data-a="reabrir" data-id="${id}">Desfazer entrega</button>`,
+      entregue: fiado(p)
+        ? `<button class="wa" data-a="lembrete" data-id="${id}">${ico('aviao')}Lembrar o cliente no WhatsApp</button>
+        <button class="wa" data-a="pixResto" data-id="${id}">${ico('copiar')}Mandar Pix do resto (${brl(faltaPedido(p))})</button>
+        <button class="go" data-a="resto" data-id="${id}">${ico('moeda')}Cliente pagou o resto</button>
+        <button data-a="fiado" data-id="${id}">${ico('lapis')}Mudar a data</button>
+        <button data-a="reabrir" data-id="${id}">Desfazer entrega</button>`
+        : `<button data-a="reabrir" data-id="${id}">Desfazer entrega</button>`,
     }[p.status] || '';
     return `<li>
       <div class="ph"><div><div class="nm">${esc(p.cliente)}</div><div class="meta">Pedido de ${dataBR(p.criada)}${vendedorValido(p.vendedor) ? ` · vendido por ${p.vendedor}` : ''}</div></div>
-      <div class="sts"><span class="st" style="--s:${s.cor}">${s.nome}</span>${p.status === 'producao' && pagouTudo(p) ? '<span class="st pago">Pago</span>' : ''}</div></div>
+      <div class="sts"><span class="st" style="--s:${s.cor}">${s.nome}</span>${p.status === 'producao' && pagouTudo(p) ? '<span class="st pago">Pago</span>' : ''}${fiado(p) ? etiquetaFiado(p) : ''}</div></div>
       <ul class="pl">${p.itens.map(i => { const f = fotoDaPeca(i.pecaId); return `<li><span>${f ? `<img class="mf" src="${f}" alt="">` : ''}${n(i.qtd)}x ${esc(i.nome)}</span><span>${brl(i.qtd * i.preco)}</span></li>`; }).join('')}
       ${descontoPedido(p) > 0 ? `<li class="desc"><span>Desconto</span><span>− ${brl(descontoPedido(p))}</span></li>` : ''}
       <li><b>Total</b><b>${brl(total)}</b></li></ul>
@@ -496,6 +535,20 @@ async function enviarPix(p, valor) {
   const falta = faltaParaPix(dadosPix());
   if (falta.length) { await perguntar(`Para gerar o Pix Copia e Cola, falta preencher nos Ajustes: ${falta.join(', ')}. Peça ajuda ao papai.`, 'Entendi', 'Fechar'); return; }
   abrirWhatsApp(pixCopiaECola({ ...dadosPix(), valor, txid: 'DT' + p.id }), p.fone);
+}
+
+/* entregue com o resto para depois (fiado) */
+let fiadoPedidoId = null;
+const FIADO_DIAS = 7;
+function abrirFiado(p) {
+  fiadoPedidoId = p.id;
+  const jaFiado = fiado(p);
+  $('fiadoTitulo').textContent = (jaFiado ? 'Mudar a data · ' : 'Entreguei, falta receber · ') + p.cliente;
+  $('fiadoInfo').textContent = `Já pagou ${brl(sinalPedido(p))} · falta ${brl(totalPedido(p) - sinalPedido(p))}`;
+  $('fiadoData').min = dataParaCampo(Date.now());
+  $('fiadoData').value = dataParaCampo(jaFiado ? p.pagarAte : Date.now() + FIADO_DIAS * DIA);
+  $('fiadoAviso').textContent = ''; $('fiadoAviso').className = 'aviso';
+  $('dlgFiado').showModal();
 }
 
 /* formulário de pedido */
@@ -890,6 +943,19 @@ function ligarEventos() {
     if (await perguntar(`Pedido ${antigo ? 'atualizado' : 'salvo'}! Mandar o preço para ${cliente} agora pelo WhatsApp?`, 'Mandar agora', 'Depois')) enviarOrcamento(pedido);
   });
 
+  $('formFiado').addEventListener('submit', e => {
+    e.preventDefault();
+    const p = st.pedidos.find(x => x.id === fiadoPedidoId); if (!p) { $('dlgFiado').close(); return; }
+    const data = campoParaData($('fiadoData').value);
+    if (!data) { $('fiadoAviso').textContent = 'Escolha o dia combinado para pagar.'; $('fiadoAviso').className = 'aviso neg'; return; }
+    $('dlgFiado').close();
+    const jaFiado = fiado(p);
+    store.savePedido({ ...p, status: 'entregue', pago: 'metade', restoAntes: false, entregueEm: jaFiado ? p.entregueEm : Date.now(), pagarAte: data });
+    toast(jaFiado ? `Nova data: ${dataBR(data)}` : `Entregue! Falta receber ${brl(faltaPedido(p))} até ${dataBR(data)}.`);
+  });
+  $('fiadoData').addEventListener('input', () => { $('fiadoAviso').textContent = ''; $('fiadoAviso').className = 'aviso'; });
+  $('fiadoCancelar').addEventListener('click', () => $('dlgFiado').close());
+
   $('listaPedidos').addEventListener('click', async e => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const p = st.pedidos.find(x => x.id === b.dataset.id); if (!p) return;
@@ -898,7 +964,7 @@ function ligarEventos() {
     if (a === 'pixSinal') enviarPix(p, sinalPedido(p));
     if (a === 'pixResto') enviarPix(p, faltaPedido(p));
     if (a === 'msgConf') abrirWhatsApp(msgConfirmacao(p), p.fone);
-    if (a === 'copiarMsg') copiar(p.status === 'producao' ? msgConfirmacao(p) : msgOrcamento(p), 'Mensagem copiada!');
+    if (a === 'copiarMsg') copiar(fiado(p) ? msgLembrete(p) : p.status === 'producao' ? msgConfirmacao(p) : msgOrcamento(p), 'Mensagem copiada!');
     if (a === 'sinal' && await perguntar(`${p.cliente} pagou a metade (${brl(sinalPedido(p))})? Confira se o dinheiro caiu no Pix.`, 'Pagou', 'Ainda não')) {
       store.savePedido({ ...p, status: 'producao', pago: 'metade', restoAntes: false, sinalEm: Date.now() });
       toast('Hora de imprimir! Toque em “Avisar que vamos fazer”.');
@@ -906,6 +972,15 @@ function ligarEventos() {
     if (a === 'tudo' && await perguntar(`${p.cliente} pagou tudo (${brl(totalPedido(p))})? Confira se o dinheiro caiu no Pix.`, 'Pagou tudo', 'Ainda não')) {
       store.savePedido({ ...p, status: 'producao', pago: 'total', restoAntes: false, sinalEm: Date.now() });
       toast('Pago! Hora de imprimir. Toque em “Avisar que vamos fazer”.');
+    }
+    if (a === 'lembrete') { abrirWhatsApp(msgLembrete(p), p.fone); return; }
+    if (a === 'fiado') { abrirFiado(p); return; }
+    if (a === 'resto' && fiado(p)) {
+      if (await perguntar(`${p.cliente} pagou o resto (${brl(faltaPedido(p))})? Confira se o dinheiro caiu no Pix.`, 'Pagou', 'Ainda não')) {
+        store.savePedido({ ...semFiado(p), pago: 'total' });
+        toast('Pedido pago e concluído!');
+      }
+      return;
     }
     if (a === 'resto' && await perguntar(`${p.cliente} pagou o resto (${brl(faltaPedido(p))}) antes da entrega? Confira se o dinheiro caiu no Pix.`, 'Pagou', 'Ainda não')) {
       store.savePedido({ ...p, pago: 'total', restoAntes: true });
@@ -917,7 +992,7 @@ function ligarEventos() {
     }
     // desfaz um passo: o pagamento do resto (volta a metade) ou o primeiro pagamento (volta a esperar)
     if (a === 'voltar') store.savePedido(p.restoAntes ? { ...p, pago: 'metade', restoAntes: false } : { ...p, status: 'aguardando', pago: null, restoAntes: false, sinalEm: null });
-    if (a === 'reabrir') store.savePedido({ ...p, status: 'producao', entregueEm: null });
+    if (a === 'reabrir') store.savePedido({ ...semFiado(p), status: 'producao', entregueEm: null });
     if (a === 'editar') abrirForm(p);
     if (a === 'apagarPedido' && await perguntar(`Apagar o pedido de ${p.cliente}?`, 'Apagar', 'Cancelar')) store.deletePedido(p.id);
   });
