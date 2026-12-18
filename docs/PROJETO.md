@@ -38,6 +38,7 @@ App de cálculo de preços, catálogo e pedidos da **DT 3D STUDIO**, uma pequena
 - Cada venda guarda o **valor real recebido**; "Dinheiro recebido" e "Lucro de verdade" usam esses valores. Somas feitas no servidor: dois celulares não perdem venda.
 - **Desfazer última venda** desfaz a venda inteira (ex.: as 10 unidades de uma vez).
 - **Olho "Ver custo"**: o custo de cada peça e o "Lucro de verdade" ficam **escondidos do cliente** por padrão. Tocar no olho mostra; esconde sozinho ao trocar de aba ou quando a tela apaga. Sem PIN, porque os meninos precisam ver o custo para negociar. Na janela do Vendi várias, com o olho fechado, o aviso de prejuízo continua, mas sem valores.
+- **Trocar preço**: botão em cada peça, só com o olho aberto (como o custo e o código MK), para atualizar o preço de tabela de peças cadastradas há tempo. A janela mostra o preço atual e o custo, avisa o lucro de cada peça e pede confirmação se o preço novo ficar abaixo do custo. Muda **só o preço do catálogo**: vendas já registradas continuam com o valor recebido na época (peças antigas, que só tinham a contagem de vendidas, têm o recebido gravado antes da troca) e pedidos já feitos continuam com o preço combinado. O custo da peça não muda.
 - **Medidas**: campo livre e opcional na calculadora (ex.: "8 × 6 × 3 cm", "10 cm de altura", até 40 letras) e botão **Medidas** em cada peça para colocar, corrigir ou tirar (deixando vazio). Aparecem **sempre**, numa etiqueta ao lado do nome, porque são para o cliente. Também vão no **Copiar catálogo** e nas mensagens do pedido, como em "1x Mickey Christmas (8 × 6 × 3 cm)". As mensagens buscam as medidas no catálogo, então valem também para pedidos já feitos.
 - **Código MakerWorld (MK)**: campo opcional na calculadora ("Código MakerWorld") e botão **Código MK** em cada peça. Aceita o link do modelo colado do MakerWorld ou só o número; guarda o número do modelo e, se o link tiver, o perfil de impressão (`#profileId-…`). No catálogo aparece **MK 3165354**, que abre o modelo no MakerWorld (já no perfil certo) para mandar imprimir. Fica **escondido junto com o custo** (só aparece com o olho aberto), para o cliente não ver de onde vem o modelo.
 - **Copiar catálogo para o WhatsApp**.
@@ -154,6 +155,7 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 | 03/12/2026 | Regras do Firestore com o código MakerWorld (`mk`, `mkPerfil`) **publicadas** no console |
 | 03/12/2026 | **Medidas** das peças: campo livre na calculadora e botão em cada peça; etiqueta ao lado do nome, sempre visível; entram no Copiar catálogo e nas mensagens do pedido; peça repetida salva pela calculadora recebe medidas e código MK novos; campo novo `medidas` nas regras do Firestore (texto até 40 letras); testes: app 68, regras 11 (com casos novos), segurança OK |
 | 03/12/2026 | Regras do Firestore com o campo `medidas` **publicadas** no console; testado no app |
+| 18/12/2026 | Botão **Trocar preço** em cada peça do catálogo (só com o olho aberto): muda o preço de tabela sem mexer nas vendas já registradas nem nos pedidos; avisa lucro/prejuízo e pede confirmação abaixo do custo; peças antigas têm o recebido gravado antes da troca; sem campo novo no Firestore (nada a publicar no console); testes: app 75 |
 
 ## Pendências e ideias
 
@@ -177,3 +179,5 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 - [x] ~~Publicar o `firestore.rules` com o campo `medidas`~~: publicado em 03/12/2026 e testado no app (medidas continuam depois de reabrir).
 - [ ] Colocar as medidas nas peças que já estão no catálogo (botão **Medidas**).
 - [ ] Cadastrar o código MK nas peças que já estão no catálogo (botão **Código MK**, com o olho aberto).
+- [ ] Revisar os preços das peças cadastradas há mais tempo (botão **Trocar preço**, com o olho aberto).
+- [ ] Avaliar **atualizar também o custo** de uma peça antiga com o cálculo de hoje (filamento e energia mudam de preço). Hoje a calculadora, ao salvar com o mesmo nome e outro preço, cria uma **segunda peça** em vez de atualizar a existente.

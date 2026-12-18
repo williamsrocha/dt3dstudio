@@ -1,4 +1,4 @@
-"""Teste completo do app: calculadora, arquivo do Bambu Studio, lápis, vendas, pedidos, telefone, foto, medidas, código MakerWorld e PIN.
+"""Teste completo do app: calculadora, arquivo do Bambu Studio, lápis, vendas, troca de preço, pedidos, telefone, foto, medidas, código MakerWorld e PIN.
 
 Como rodar (na pasta do repositório):
   1. pip install playwright pillow && playwright install chromium
@@ -170,6 +170,23 @@ async def m():
         await pg.click(peca+' button[data-a="medidas"]'); await pg.wait_for_timeout(100)
         await pg.fill('#medCampo','  8 × 6   × 3 cm '); await pg.click('#formMedidas button[type=submit]'); await pg.wait_for_timeout(300)
         check('medidas na frente do nome (olho fechado)', '8 × 6 × 3 cm' in await pg.text_content(peca+' .nm'), await pg.text_content(peca+' .nm'))
+        # --- trocar preço: só com o olho aberto; muda o preço de tabela, não as vendas já feitas
+        check('trocar preço escondido com olho fechado', await pg.eval_on_selector_all(peca+' button[data-a="preco"]','b=>b.length')==0)
+        await pg.click('#olho'); await pg.wait_for_timeout(100)
+        tot_antes = await pg.text_content('#totPecas')
+        await pg.click(peca+' button[data-a="preco"]'); await pg.wait_for_timeout(100)
+        check('trocar preço abre com o preço atual', await pg.input_value('#precoNovo')=='3,50' and 'custo de cada' in await pg.text_content('#precoInfo'))
+        await money('#precoNovo','001'); await pg.click('#formPreco button[type=submit]'); await pg.wait_for_timeout(150)
+        check('preço abaixo do custo pede confirmação', 'abaixo do custo' in await pg.text_content('#dlgTexto'))
+        await pg.click('#dlgNao'); await pg.wait_for_timeout(150)
+        check('voltar mantém o preço antigo', R(3.5) in await pg.text_content(peca+' .pr') and await pg.evaluate("document.getElementById('dlgPreco').open"))
+        await money('#precoNovo','500'); await pg.click('#formPreco button[type=submit]'); await pg.wait_for_timeout(300)
+        check('preço novo no catálogo', await pg.text_content(peca+' .pr')==R(5), await pg.text_content(peca+' .pr'))
+        check('vendas antigas não mudam com o preço novo', await pg.text_content('#totPecas')==tot_antes)
+        await pg.click(peca+' button[data-a="preco"]'); await pg.wait_for_timeout(100)
+        await money('#precoNovo','350'); await pg.click('#formPreco button[type=submit]'); await pg.wait_for_timeout(300)
+        check('preço volta para 3,50', await pg.text_content(peca+' .pr')==R(3.5))
+        await pg.click('#olho'); await pg.wait_for_timeout(100)
         # --- Marketplace (Mercado Livre, valores padrão: 12%, R$ 6,75 abaixo de R$ 79, metade abaixo de R$ 12,50)
         await pg.click('#tabs a[data-v="mercado"]'); await pg.wait_for_timeout(200)
         ml = '#listaML li:has-text("Chaveiro")'

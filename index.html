@@ -315,6 +315,19 @@
   </div>
 </dialog>
 <input id="fotoInput" type="file" accept="image/*" hidden>
+<dialog id="dlgPreco">
+  <form id="formPreco" novalidate>
+    <h3 id="precoTitulo">Trocar preço</h3>
+    <label for="precoNovo">Preço novo de cada peça</label>
+    <div class="unit"><input id="precoNovo" type="text" inputmode="numeric" data-money value="0,00"><span>R$</span></div>
+    <p class="hint" id="precoInfo" style="margin-top:10px"></p>
+    <p class="aviso" id="precoAviso" role="status"></p>
+    <div class="tools">
+      <button class="btn primary" type="submit">Salvar preço</button>
+      <button class="btn ghost" id="precoCancelar" type="button">Cancelar</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="dlgMedidas">
   <form id="formMedidas" novalidate>
     <h3 id="medTitulo">Medidas</h3>

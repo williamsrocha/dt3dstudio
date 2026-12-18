@@ -297,13 +297,14 @@ function renderPecas() {
         ${i.ultimaVenda ? `<button data-a="desfazer" data-id="${id}">Desfazer última venda (${n(i.ultimaVenda.qtd)} un)</button>` : ''}
         <button class="go" data-a="orcar" data-id="${id}">${ico('aviao')}Mandar o preço</button>
         <button data-a="medidas" data-id="${id}">${ico('regua')}Medidas</button>
+        ${verCusto ? `<button data-a="preco" data-id="${id}">${ico('lapis')}Trocar preço</button>` : ''}
         ${verCusto ? `<button data-a="mk" data-id="${id}">${ico('lapis')}${i.mk ? 'Trocar código MK' : 'Código MK'}</button>` : ''}
         <button data-a="apagar" data-id="${id}">${ico('lixeira')}Apagar</button>
       </div></li>`; }).join('')
     : '<li class="empty">Nenhuma peça no catálogo ainda. Calcule o preço e toque em “Salvar no catálogo”.</li>';
 }
 
-function esconderCusto() { verCusto = false; if ($('dlgMK').open) $('dlgMK').close(); renderPecas(); }
+function esconderCusto() { verCusto = false; for (const d of ['dlgMK', 'dlgPreco']) if ($(d).open) $(d).close(); renderPecas(); }
 
 /* ---------- fotos das peças ---------- */
 // A foto é reduzida para um quadrado pequeno (vitrine) e guardada junto com a peça,
@@ -342,6 +343,35 @@ function abrirMK(p) {
 function gravarMK(p, cod) {
   const { mk, mkPerfil, ...resto } = p;
   store.savePeca({ ...resto, ...cod });
+}
+
+/* ---------- trocar o preço de uma peça do catálogo ---------- */
+// Só aparece com o olho aberto (mostra o custo). Muda só o preço de tabela:
+// vendas já registradas e pedidos já feitos continuam com o valor da época.
+let precoPecaId = null;
+function abrirPreco(p) {
+  precoPecaId = p.id;
+  $('precoTitulo').textContent = 'Trocar preço · ' + p.nome;
+  $('precoNovo').value = fmtMoney(p.preco);
+  $('precoInfo').textContent = `Preço atual: ${brl(p.preco)} · custo de cada: ${brl(p.custo)}`;
+  atualizarAvisoPreco();
+  $('dlgPreco').showModal(); $('precoNovo').focus();
+}
+function atualizarAvisoPreco() {
+  const p = st.pecas.find(x => x.id === precoPecaId); if (!p) return;
+  const v = lerDinheiro($('precoNovo').value), margem = v - n(p.custo), faixa = faixaLucro(margem);
+  $('precoAviso').textContent = !(v > 0) ? 'Digite o preço novo.'
+    : faixa === 'neg' ? `Abaixo do custo: vocês perdem ${brl(-margem)} em cada peça!`
+    : faixa === 'zero' ? 'Assim vocês só pagam o custo, sem lucro.'
+    : `Vocês ganham ${brl(margem)} em cada peça.`;
+  $('precoAviso').className = 'aviso ' + (v > 0 ? faixa : 'neg');
+}
+// Peça antiga (só com a contagem de vendidas) calcula o recebido pelo preço do catálogo.
+// Antes de trocar o preço, grava o recebido e o custo das vendas antigas, para não mudarem.
+function trocarPreco(p, preco) {
+  const congelar = p.vendidas && p.recebido === undefined
+    ? { recebido: recebidoPeca(p), custoVendido: custoVendidoPeca(p) } : {};
+  store.savePeca({ ...p, ...congelar, preco });
 }
 
 /* ---------- medidas da peça ---------- */
@@ -743,6 +773,7 @@ function ligarEventos() {
       }
     }
     if (a === 'orcar') { location.hash = 'pedidos'; abrirForm(null, p.id); }
+    if (a === 'preco') abrirPreco(p);
     if (a === 'mk') abrirMK(p);
     if (a === 'medidas') abrirMedidas(p);
     if (a === 'apagar' && await perguntar(`Apagar “${p.nome}” do catálogo?`, 'Apagar', 'Cancelar')) store.deletePeca(p.id);
@@ -767,6 +798,19 @@ function ligarEventos() {
     if (await perguntar(`Tirar o código MK de “${p.nome}”?`, 'Tirar', 'Cancelar')) { gravarMK(p, {}); toast('Código removido'); }
   });
   $('mkCancelar').addEventListener('click', () => $('dlgMK').close());
+  $('precoNovo').addEventListener('input', atualizarAvisoPreco);
+  $('formPreco').addEventListener('submit', async e => {
+    e.preventDefault();
+    const p = st.pecas.find(x => x.id === precoPecaId); if (!p) { $('dlgPreco').close(); return; }
+    const v = lerDinheiro($('precoNovo').value);
+    if (!(v > 0)) { atualizarAvisoPreco(); $('precoNovo').focus(); return; }
+    if (iguais(v, p.preco)) { $('dlgPreco').close(); return; }
+    if (v < n(p.custo) - CENTAVO && !(await perguntar(`O preço de ${brl(v)} fica abaixo do custo (${brl(p.custo)}). Salvar mesmo assim?`, 'Salvar', 'Voltar'))) return;
+    $('dlgPreco').close();
+    trocarPreco(p, v);
+    toast(`Preço de “${p.nome}”: ${brl(p.preco)} → ${brl(v)}`);
+  });
+  $('precoCancelar').addEventListener('click', () => $('dlgPreco').close());
   $('formMedidas').addEventListener('submit', e => {
     e.preventDefault();
     const p = st.pecas.find(x => x.id === medPecaId); $('dlgMedidas').close(); if (!p) return;
