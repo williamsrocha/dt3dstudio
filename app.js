@@ -270,8 +270,18 @@ function atualizarVenda() {
   $('vendaAviso').className = 'aviso ' + faixa;
 }
 
+// Unidades de cada peça que saíram em pedidos já pagos ou entregues (orçamento esperando pagar não conta).
+// Só para mostrar no catálogo: o dinheiro dos pedidos fica na aba Pedidos, para não contar duas vezes.
+function qtdEmPedidos() {
+  const r = {};
+  for (const p of st.pedidos) if (p.status === 'producao' || p.status === 'entregue')
+    for (const i of p.itens || []) r[i.pecaId] = (r[i.pecaId] || 0) + n(i.qtd);
+  return r;
+}
+const textoVendidas = (escola, pedidos) => pedidos ? `vendidas: ${escola} na escola · ${pedidos} em pedido${pedidos === 1 ? '' : 's'}` : `vendidas: ${escola}`;
+
 function renderPecas() {
-  const ps = st.pecas;
+  const ps = st.pecas, emPedidos = qtdEmPedidos();
   const vendidas = ps.reduce((s, i) => s + n(i.vendidas), 0);
   const ganho = ps.reduce((s, i) => s + recebidoPeca(i), 0);
   const lucro = ps.reduce((s, i) => s + recebidoPeca(i) - custoVendidoPeca(i), 0);
@@ -288,7 +298,7 @@ function renderPecas() {
       <button class="foto" data-a="foto" data-id="${id}" style="--c:var(--brand)"
         aria-label="${foto ? 'Ver foto de' : 'Colocar foto em'} ${esc(i.nome)}">${foto ? `<img src="${foto}" alt="">` : ico('camera')}</button>
       <div><div class="nm">${esc(i.nome)}${limparMedidas(i.medidas) ? ` <span class="med">${esc(limparMedidas(i.medidas))}</span>` : ''}</div>
-      <div class="meta">${verCusto ? `custo ${brl(i.custo)} · ` : ''}vendidas: ${n(i.vendidas)}</div>
+      <div class="meta">${verCusto ? `custo ${brl(i.custo)} · ` : ''}${textoVendidas(n(i.vendidas), emPedidos[i.id] || 0)}</div>
       ${verCusto && linkMK(i) ? `<a class="mk" href="${linkMK(i)}" target="_blank" rel="noopener noreferrer">${ico('link')}MK ${esc(i.mk)}</a>` : ''}</div>
       <div class="pr">${brl(i.preco)}</div>
       <div class="acts">

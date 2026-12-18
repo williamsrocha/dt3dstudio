@@ -36,6 +36,7 @@ App de cálculo de preços, catálogo e pedidos da **DT 3D STUDIO**, uma pequena
 - **Vendi uma!** para vender uma peça na hora (escola), pelo preço do catálogo.
 - **Vendi várias**: quantidade e preço de cada (vem do catálogo, pode mudar, por ex. preço de pacote), com total, lucro e aviso se ficar abaixo do custo.
 - Cada venda guarda o **valor real recebido**; "Dinheiro recebido" e "Lucro de verdade" usam esses valores. Somas feitas no servidor: dois celulares não perdem venda.
+- **Unidades em pedidos**: cada peça mostra "vendidas: X na escola · Y em pedidos". Y soma a quantidade da peça nos pedidos já pagos (metade ou tudo) ou entregues; orçamento esperando pagamento não conta. É só contagem: o dinheiro dos pedidos fica na aba Pedidos, e o "Dinheiro recebido" do catálogo continua só com as vendas na hora, para nada ser contado duas vezes. Não grava nada no Firestore (é calculado a partir dos pedidos).
 - **Desfazer última venda** desfaz a venda inteira (ex.: as 10 unidades de uma vez).
 - **Olho "Ver custo"**: o custo de cada peça e o "Lucro de verdade" ficam **escondidos do cliente** por padrão. Tocar no olho mostra; esconde sozinho ao trocar de aba ou quando a tela apaga. Sem PIN, porque os meninos precisam ver o custo para negociar. Na janela do Vendi várias, com o olho fechado, o aviso de prejuízo continua, mas sem valores.
 - **Trocar preço**: botão em cada peça, só com o olho aberto (como o custo e o código MK), para atualizar o preço de tabela de peças cadastradas há tempo. A janela mostra o preço atual e o custo, avisa o lucro de cada peça e pede confirmação se o preço novo ficar abaixo do custo. Muda **só o preço do catálogo**: vendas já registradas continuam com o valor recebido na época (peças antigas, que só tinham a contagem de vendidas, têm o recebido gravado antes da troca) e pedidos já feitos continuam com o preço combinado. O custo da peça não muda.
@@ -159,6 +160,7 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 | 18/12/2026 | Botão **Trocar preço** em cada peça do catálogo (só com o olho aberto): muda o preço de tabela sem mexer nas vendas já registradas nem nos pedidos; avisa lucro/prejuízo e pede confirmação abaixo do custo; peças antigas têm o recebido gravado antes da troca; sem campo novo no Firestore (nada a publicar no console); testes: app 75 |
 | 18/12/2026 | **Entreguei, falta receber** (fiado) nos pedidos: entregue com só a metade paga e dia combinado para pagar o resto; etiqueta Falta receber / Vence hoje / Atrasado; lembrete e Pix do resto pelo WhatsApp; total **Fiado** separado; lucro só quando o resto é pago; campo novo `pagarAte` nas regras do Firestore (número inteiro, data em milissegundos); testes: app 83, regras 11 (com casos novos), segurança OK |
 | 18/12/2026 | Regras do Firestore com o campo `pagarAte` (fiado) **publicadas** no console; app conferido |
+| 18/12/2026 | Catálogo mostra as **unidades vendidas em pedidos** (pagos ou entregues) ao lado das vendidas na escola, sem misturar o dinheiro; sem campo novo no Firestore; testes: app 84, segurança OK |
 
 ## Pendências e ideias
 

@@ -117,6 +117,11 @@ async def m():
         await pg.click('#listaPedidos button[data-a="sinal"]'); await pg.click('#dlgSim'); await pg.wait_for_timeout(200)
         await pg.click('#listaPedidos button[data-a="entregue"]'); await pg.click('#dlgSim'); await pg.wait_for_timeout(2600)
         check('entregue com lucro', 'Entregue' in await pg.text_content('#listaPedidos'))
+        # --- catálogo conta as unidades dos pedidos pagos/entregues, separadas das vendas na escola
+        await pg.click('#tabs a[data-v="pecas"]'); await pg.wait_for_timeout(200)
+        meta = await pg.text_content('#listaPecas > li:has-text("Chaveiro") .meta')
+        check('catálogo mostra unidades em pedidos', ' na escola · ' in meta and 'em pedido' in meta, meta)
+        await pg.click('#tabs a[data-v="pedidos"]'); await pg.wait_for_timeout(200)
         # --- pagamento: tudo de uma vez
         async def novo_pedido(cliente):
             await pg.click('#novoPedido'); await pg.wait_for_timeout(150); await pg.fill('#cliente', cliente)
