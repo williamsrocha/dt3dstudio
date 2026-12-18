@@ -185,4 +185,4 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 - [ ] Revisar os preços das peças cadastradas há mais tempo (botão **Trocar preço**, com o olho aberto).
 - [ ] Avaliar **atualizar também o custo** de uma peça antiga com o cálculo de hoje (filamento e energia mudam de preço). Hoje a calculadora, ao salvar com o mesmo nome e outro preço, cria uma **segunda peça** em vez de atualizar a existente.
 - [x] ~~Publicar o `firestore.rules` com o campo `pagarAte` (fiado)~~: publicado em 18/12/2026.
-- [ ] Marcar como **Entreguei, falta receber** o pedido entregue nesta semana em que o cliente pediu prazo para pagar a outra metade.
+- [x] ~~Marcar como Entreguei, falta receber o pedido com prazo para pagar a outra metade~~: feito em 18/12/2026, aparece no quadro Fiado.
