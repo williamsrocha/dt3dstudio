@@ -158,6 +158,7 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 | 03/12/2026 | Regras do Firestore com o campo `medidas` **publicadas** no console; testado no app |
 | 18/12/2026 | Botão **Trocar preço** em cada peça do catálogo (só com o olho aberto): muda o preço de tabela sem mexer nas vendas já registradas nem nos pedidos; avisa lucro/prejuízo e pede confirmação abaixo do custo; peças antigas têm o recebido gravado antes da troca; sem campo novo no Firestore (nada a publicar no console); testes: app 75 |
 | 18/12/2026 | **Entreguei, falta receber** (fiado) nos pedidos: entregue com só a metade paga e dia combinado para pagar o resto; etiqueta Falta receber / Vence hoje / Atrasado; lembrete e Pix do resto pelo WhatsApp; total **Fiado** separado; lucro só quando o resto é pago; campo novo `pagarAte` nas regras do Firestore (número inteiro, data em milissegundos); testes: app 83, regras 11 (com casos novos), segurança OK |
+| 18/12/2026 | Regras do Firestore com o campo `pagarAte` (fiado) **publicadas** no console; app conferido |
 
 ## Pendências e ideias
 
@@ -183,5 +184,5 @@ Na pasta `tests/` (instruções no começo de cada arquivo):
 - [ ] Cadastrar o código MK nas peças que já estão no catálogo (botão **Código MK**, com o olho aberto).
 - [ ] Revisar os preços das peças cadastradas há mais tempo (botão **Trocar preço**, com o olho aberto).
 - [ ] Avaliar **atualizar também o custo** de uma peça antiga com o cálculo de hoje (filamento e energia mudam de preço). Hoje a calculadora, ao salvar com o mesmo nome e outro preço, cria uma **segunda peça** em vez de atualizar a existente.
-- [ ] **Publicar o `firestore.rules` com o campo `pagarAte`** (fiado) no console do Firebase. Sem isso, "Entreguei, falta receber" não grava.
+- [x] ~~Publicar o `firestore.rules` com o campo `pagarAte` (fiado)~~: publicado em 18/12/2026.
 - [ ] Marcar como **Entreguei, falta receber** o pedido entregue nesta semana em que o cliente pediu prazo para pagar a outra metade.
